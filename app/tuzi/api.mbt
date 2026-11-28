@@ -12,6 +12,7 @@ fn routes(
     ..get("/api/drives", (_req, res) => respond(res, () => @fsops.list_drives()))
     ..get("/api/image", serve_image)
     ..get("/api/file/:name", serve_file)
+    ..post("/api/markdown/save", save_markdown)
     ..post("/api/open", (req, res) => {
       respond(res, () => {
         let request : @shared.OpenRequest = decode_request(req)

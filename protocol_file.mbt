@@ -2,6 +2,20 @@
 using @path {type Path}
 
 ///|
+#derive(ToJson, FromJson)
+pub(all) struct MarkdownSaveRequest {
+  path : Path
+  original : String
+  source : String
+}
+
+///|
+pub extend MarkdownSaveRequest with ToJson::{to_json}
+
+///|
+pub extend MarkdownSaveRequest with FromJson::{from_json}
+
+///|
 #derive(Eq, ToJson, FromJson)
 pub(all) enum FileOperation {
   Delete(target~ : Path)
