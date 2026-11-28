@@ -9,7 +9,26 @@ priv enum MarkdownView {
 #derive(Eq)
 priv enum MarkdownContent {
   Loading
-  Loaded(Result[String, String])
+  Loaded(Result[MarkdownDocument, String])
+}
+
+///|
+#derive(Eq)
+priv struct MarkdownDocument {
+  original : String
+  draft : String?
+  saving : Bool
+  save_error : String?
+}
+
+///|
+fn markdown_editor_text(source : String) -> String {
+  source.replace_all(old="\r\n", new="\n").replace_all(old="\r", new="\n")
+}
+
+///|
+fn MarkdownDocument::from_source(original : String) -> MarkdownDocument {
+  { original, draft: None, saving: false, save_error: None, }
 }
 
 ///|
@@ -28,6 +47,9 @@ priv struct MarkdownContext {
 priv enum MarkdownMsg {
   Loaded(Int32, Result[String, String])
   ViewChanged(MarkdownView)
+  DraftChanged(Int32, String)
+  Save(Int32)
+  Saved(Int32, String, Result[Unit, RequestFailure])
   LinkClicked(Int32, MarkdownLink)
   LinkLoaded(Int32, Int32, MarkdownLink, Result[Entry, RequestFailure])
 }
@@ -80,12 +102,87 @@ fn Model::update_markdown(
   match msg {
     Loaded(id, result) => {
       guard id == context.id else { return (model, @rabbita.none) }
-      let context = { ..context, content: Loaded(result), }
+      let context = {
+        ..context,
+        content: Loaded(result.map(MarkdownDocument::from_source)),
+      }
       ({ ..model, dialog: Markdown(context), }, context.scroll_to_fragment())
     }
     ViewChanged(view) => {
       let context = { ..context, view, }
       ({ ..model, dialog: Markdown(context), }, context.scroll_to_fragment())
+    }
+    DraftChanged(id, text) => {
+      guard id == context.id &&
+        context.content is Loaded(Ok(document)) &&
+        !document.saving else {
+        return (model, @rabbita.none)
+      }
+      let draft = if text == markdown_editor_text(document.original) {
+        None
+      } else {
+        Some(text)
+      }
+      let context = {
+        ..context,
+        content: Loaded(Ok({ ..document, draft, save_error: None, })),
+        link_request: context.link_request + 1,
+      }
+      ({ ..model, dialog: Markdown(context), }, @rabbita.none)
+    }
+    Save(id) => {
+      guard id == context.id &&
+        context.content is Loaded(Ok(document)) &&
+        !document.saving &&
+        document.draft is Some(draft) else {
+        return (model, @rabbita.none)
+      }
+      let source = if document.original.contains("\r\n") {
+        draft.replace_all(old="\n", new="\r\n")
+      } else {
+        draft
+      }
+      let request : @tuzi.MarkdownSaveRequest = {
+        path: context.path,
+        original: document.original,
+        source,
+      }
+      let context = {
+        ..context,
+        content: Loaded(Ok({ ..document, saving: true, save_error: None, })),
+      }
+      (
+        { ..model, dialog: Markdown(context), },
+        request_api("/api/markdown/save", body=ToJson::to_json(request), result => {
+          emit(MarkdownEvent(Saved(id, source, result)))
+        }),
+      )
+    }
+    Saved(id, source, result) => {
+      guard id == context.id &&
+        context.content is Loaded(Ok(document)) &&
+        document.saving else {
+        return (model, @rabbita.none)
+      }
+      let (document, command) = match result {
+        Ok(_) =>
+          (
+            MarkdownDocument::from_source(source),
+            emit(Toast("Markdown saved", None, @rui.ToastDefault)),
+          )
+        Err(error) => {
+          let message = match error {
+            Rejected(_) => error.message()
+            Unconfirmed(_) => "Save could not be confirmed: " + error.message()
+          }
+          (
+            { ..document, saving: false, save_error: Some(message), },
+            @rabbita.none,
+          )
+        }
+      }
+      let context = { ..context, content: Loaded(Ok(document)), }
+      ({ ..model, dialog: Markdown(context), }, command)
     }
     LinkClicked(id, link) => {
       guard id == context.id else { return (model, @rabbita.none) }
@@ -96,6 +193,18 @@ fn Model::update_markdown(
         return (
           { ..model, dialog: Markdown(context), },
           context.scroll_to_fragment(),
+        )
+      }
+      guard !(context.content is Loaded(Ok({ draft: Some(_), .. }))) else {
+        return (
+          model,
+          emit(
+            Toast(
+              "Save or discard your changes before opening another file",
+              None,
+              @rui.ToastDefault,
+            ),
+          ),
         )
       }
       (

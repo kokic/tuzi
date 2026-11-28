@@ -33,10 +33,17 @@ fn MarkdownView::icon(self : MarkdownView) -> Html {
 
 ///|
 fn MarkdownContext::dialog(context : MarkdownContext, emit : Emit[Msg]) -> Html {
+  let (dirty, saving, save_error) = match context.content {
+    Loaded(Ok(document)) =>
+      (document.draft is Some(_), document.saving, document.save_error)
+    _ => (false, false, None)
+  }
   modal(
     context.path.basename(),
     emit,
     size=Reading(tall=false),
+    closedby=if dirty { "none" } else { "any" },
+    show_close=!dirty,
     style=[
       "height: min(780px, calc(100dvh - 32px))", "max-height: calc(100dvh - 32px)",
       "display: flex", "flex-direction: column", "overflow: hidden",
@@ -90,7 +97,36 @@ fn MarkdownContext::dialog(context : MarkdownContext, emit : Emit[Msg]) -> Html 
           }),
         ],
       ),
-      dialog_close_footer_view(),
+      if save_error is Some(error) {
+        @rui.alert(variant=Destructive, [
+          @rui.alert_title("Unable to save Markdown"),
+          @rui.alert_description(error),
+        ])
+      } else {
+        @html.nothing
+      },
+      @rui.dialog_footer(style=["flex-shrink: 0"], [
+        dialog_close_button(
+          if dirty {
+            "Discard changes"
+          } else {
+            "Close"
+          },
+          autofocus=true,
+          disabled=saving,
+        ),
+        @rui.button(
+          type_="button",
+          style=[@presentation.UI_FONT_STYLE],
+          disabled=!dirty || saving,
+          on_click=emit(MarkdownEvent(Save(context.id))),
+          if saving {
+            "Saving…"
+          } else {
+            "Save"
+          },
+        ),
+      ]),
     ],
   )
 }
@@ -124,13 +160,13 @@ fn MarkdownContext::content_view(
         @rui.alert_title("Unable to load Markdown"),
         @rui.alert_description(error),
       ])
-    Loaded(Ok(source)) =>
+    Loaded(Ok(document)) =>
       match context.view {
         Preview =>
           @html.div(
             id="markdown-document-\{context.id}",
             @markdown.markdown(
-              source,
+              document.draft.unwrap_or(document.original),
               render_math=render_markdown_math,
               escape_link=true,
               heading_anchors=false,
@@ -141,16 +177,25 @@ fn MarkdownContext::content_view(
             ),
           )
         Code =>
-          @html.pre(
+          @rui.textarea(
+            value=document.draft.map_or_else(
+              () => markdown_editor_text(document.original),
+              text => text,
+            ),
+            on_input=emit.map(text => {
+              MarkdownEvent(DraftChanged(context.id, text))
+            }),
+            read_only=document.saving,
+            attrs=@html.Attrs::build().aria_label("Markdown source"),
             style=[
               @presentation.CONTENT_FONT_STYLE,
-              "margin: 0",
-              "white-space: pre-wrap",
-              "overflow-wrap: anywhere",
+              "height: 100%",
+              "min-height: 0",
+              "field-sizing: fixed",
+              "resize: none",
               "font-size: var(--tuzi-code-size)",
               "line-height: 1.6",
             ],
-            [@html.code(source)],
           )
       }
   }

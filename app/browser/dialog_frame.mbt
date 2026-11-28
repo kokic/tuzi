@@ -22,6 +22,8 @@ fn modal(
   size~ : ModalSize = Small(tall=false),
   style~ : Array[String] = [],
   description? : String,
+  closedby? : String,
+  show_close~ : Bool = true,
 ) -> Html {
   let attrs = @html.Attrs::build()
     .aria_labelledby(DialogTitleId)
@@ -32,6 +34,8 @@ fn modal(
   @rui.dialog(
     id=DialogId,
     attrs~,
+    closedby?,
+    show_close~,
     on_close=_ => emit(DialogCancel),
     style=[
       @presentation.UI_FONT_STYLE,
@@ -82,13 +86,18 @@ fn dialog_body(children : Array[Html]) -> Html {
 }
 
 ///|
-fn dialog_close_button(label : String, autofocus~ : Bool = false) -> Html {
+fn dialog_close_button(
+  label : String,
+  autofocus~ : Bool = false,
+  disabled~ : Bool = false,
+) -> Html {
   form(method_="dialog", [
     @rui.button(
       style=[@presentation.UI_FONT_STYLE],
       variant=Outline,
       type_="submit",
       autofocus~,
+      disabled~,
       label,
     ),
   ])

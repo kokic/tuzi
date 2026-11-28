@@ -34,6 +34,10 @@ async fn[T : ToJson] respond(
 fn api_failure(error : Error) -> @shared.ApiFailure {
   let (code, message) : (@shared.ApiErrorCode, String) = match error {
     InvalidRequest(message) => (InvalidRequest, message)
+    MarkdownChanged =>
+      (Conflict, "The file changed on disk since it was opened")
+    MarkdownTargetNotRegular =>
+      (Unsupported, "Only regular Markdown files can be saved")
     @opener.OpenError::UnknownOpener(_)
     | @opener.OpenError::DefaultNotListed(_) as error =>
       (InvalidRequest, Show::to_string(error))
