@@ -1,5 +1,4 @@
 import {
-  "moonbitlang/core/json",
   "moonbitlang/x/path/posix",
   "kokic/uniform-path" @path,
 }
