@@ -119,7 +119,7 @@ fn Model::set_archive_compression_level(
   guard model.dialog is ZipInput(directory~, names~, input~, ..) else {
     return (model, @rabbita.none)
   }
-  let level = @string.parse_int(value, base=10) catch {
+  let level = @string.parse_int(value, radix=10) catch {
     _ => return (model, @rabbita.none)
   }
   guard level >= 0 && level <= 9 else { return (model, @rabbita.none) }
