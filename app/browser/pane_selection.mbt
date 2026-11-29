@@ -40,7 +40,7 @@ fn Pane::toggle_cursor_selection(pane : Pane) -> Pane {
 fn Pane::toggle_entry_selection(pane : Pane, name : String) -> Pane {
   let selected = pane.selected.copy()
   if !selected.remove_and_check(name) {
-    selected.add(name)
+    selected.insert(name)
   }
   { ..pane, selected, }
 }

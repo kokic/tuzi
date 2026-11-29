@@ -31,7 +31,7 @@ fn record_path_history(history : Set[String], path : Path) -> Set[String] {
     updated.iter().next() is Some(oldest) {
     updated.remove(oldest)
   }
-  updated.add(path)
+  updated.insert(path)
   updated
 }
 
