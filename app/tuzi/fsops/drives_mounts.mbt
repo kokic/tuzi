@@ -78,7 +78,7 @@ fn is_system_filesystem(filesystem : String) -> Bool {
 #cfg(not(platform="windows"))
 fn storage_locations(paths : Array[String]) -> Array[Path] {
   let unique = Set(paths[:])
-  unique.add("/")
+  unique.insert("/")
   let locations = unique.to_array()
   locations.sort()
   locations.map(path => Path(path))
