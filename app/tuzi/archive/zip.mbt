@@ -52,7 +52,7 @@ async fn add_archive_entry(
   let kind = @async_fs.kind(path.to_native(), follow_symlink=false)
   match kind {
     Directory => {
-      writer.add(name + "/", b"", compression=Store)
+      writer.insert(name + "/", b"", compression=Store)
       sink.flush()
       let dir = @async_fs.opendir(path.to_native())
       defer dir.close()

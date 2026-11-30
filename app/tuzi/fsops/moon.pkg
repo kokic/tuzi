@@ -1,6 +1,5 @@
 import {
   "kokic/uniform-path" @uniform_path,
-  "moonbitlang/core/json",
   "moonbitlang/async/fs" @async_fs,
   "moonbitlang/async/os_error",
   "moonbitlang/async",
