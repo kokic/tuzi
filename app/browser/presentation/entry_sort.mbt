@@ -46,13 +46,23 @@ pub fn SortMode::compare_entries(
     return -1
   }
   match sort {
-    NameAscending => left.name.lexical_compare(right.name)
-    NameDescending => right.name.lexical_compare(left.name)
+    NameAscending => compare_entry_names(left.name, right.name)
+    NameDescending => compare_entry_names(right.name, left.name)
     SizeDescending =>
       right.size.unwrap_or(None).compare(left.size.unwrap_or(None))
     SizeAscending =>
       left.size.unwrap_or(None).compare(right.size.unwrap_or(None))
     TimeDescending => right.mtime.to_option().compare(left.mtime.to_option())
     TimeAscending => left.mtime.to_option().compare(right.mtime.to_option())
+  }
+}
+
+///|
+fn compare_entry_names(left : String, right : String) -> Int32 {
+  let order = left.compare_ignore_ascii_case(right)
+  if order == 0 {
+    left.lexical_compare(right)
+  } else {
+    order
   }
 }
