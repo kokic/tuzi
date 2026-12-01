@@ -1,6 +1,6 @@
 name = "kokic/tuzi"
 
-version = "0.3.3"
+version = "0.4.0"
 
 import {
   "moonbitlang/async@0.22.11",

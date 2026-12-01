@@ -22,6 +22,7 @@ See Help in the app for the complete operating guide.
 ## Build & Run
 
 ```sh
+# moon install moonbit-community/warren
 warren build --bundle --browser-entry app/browser --server-entry app/tuzi
 ./dist/tuzi.exe [path]
 ./dist/tuzi.exe --help
