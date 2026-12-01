@@ -75,8 +75,11 @@ async fn add_archive_entry(
         size=file.size().reinterpret_as_uint64(),
       )
       sink.flush()
-      while file.read_some(max_len=64 * 1024) is Some(data) {
-        writer.write(data)
+      let buffer = FixedArray::make(64 * 1024, b'\x00')
+      while true {
+        let count = file.read_into(buffer.mut_view())
+        guard count > 0 else { break }
+        writer.write(Bytes::from_array(buffer[:count]))
         sink.flush()
       }
       writer.end_entry()

@@ -103,7 +103,7 @@ fn vscode_command() -> OpenCommand {
         arguments: [Literal("-a"), Literal("Visual Studio Code"), Target],
       }
     Linux => { program: "code", arguments: [Literal("--"), Target], }
-    Windows => panic()
+    _ => panic()
   }
 }
 

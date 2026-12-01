@@ -83,7 +83,7 @@ priv struct PreparedTask {
 fn TaskService::submit(
   self : TaskService,
   requests : Array[Result[@shared.TaskKind, @shared.ApiFailure]],
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   log : Bool,
 ) -> Array[@shared.ApiResponse[Int32]] raise {
   let prepared = requests.map(result => {

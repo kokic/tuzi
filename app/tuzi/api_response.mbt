@@ -83,12 +83,14 @@ fn api_failure(error : Error) -> @shared.ApiFailure {
     @git.WorktreeNotFound(_) as error => (NotFound, Show::to_string(error))
     @git.WorktreeInUse(_) as error => (Conflict, Show::to_string(error))
     @git.CommandFailed(..) as error => (GitFailed, Show::to_string(error))
-    @os_error.OSError(_, ..) as error if error.is_EEXIST() =>
+    @async_io.ReaderError::TransportError(cause, ..)
+    | @async_io.WriterError::TransportError(cause, ..) =>
+      return api_failure(cause)
+    @os_error.OsError(AlreadyExists, ..) as error =>
       (Conflict, error.to_string())
-    @os_error.OSError(_, ..) as error if error.is_EACCES() =>
+    @os_error.OsError(AccessDenied, ..) as error =>
       (PermissionDenied, error.to_string())
-    @os_error.OSError(_, ..) as error if error.is_ENOENT() =>
-      (NotFound, error.to_string())
+    @os_error.OsError(NotFound, ..) as error => (NotFound, error.to_string())
     _ => (Io, error.to_string())
   }
   { code, message, }

@@ -6,4 +6,5 @@ target/
 .local/
 *.mbti
 AGENTS.md
+FEATURES.md
 dist/

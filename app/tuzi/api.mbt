@@ -3,7 +3,7 @@ fn routes(
   config : @shared.ServerConfig,
   log : Bool,
   tasks : TaskService,
-  group : @async.TaskGroup[Unit],
+  group : @async.TaskGroup,
   openers : @opener.OpenService,
 ) -> @moonback.Module {
   ctx => {
@@ -79,5 +79,5 @@ async fn write_operation_log(enabled : Bool, message : String) -> Unit {
   guard enabled else { return }
   log_mutex.acquire()
   defer log_mutex.release()
-  @stdio.stdout.write("[tuzi] \{message}\n")
+  @stdio.stdout.text.write("[tuzi] \{message}\n")
 }

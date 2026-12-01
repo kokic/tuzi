@@ -11,7 +11,7 @@ import {
   "moonbit-community/rabbita/dom",
   "moonbit-community/rabbita/html",
   "moonbit-community/rabbita/svg",
-  "moonbitlang/async/http",
+  "moonbitlang/core/async/http",
   "moonbit-community/rabbita/js",
   "moonbit-community/rabbita/sub",
   "moonbit-community/rabbita/websocket",

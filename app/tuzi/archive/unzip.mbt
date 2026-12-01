@@ -46,10 +46,10 @@ pub async fn unzip_entries(source : Path, destination : Path) -> Unit {
   guard @async_fs.kind(source.to_native(), follow_symlink=false) is Regular else {
     raise ArchiveError::UnsupportedEntry(source.to_string())
   }
-  @async_fs.mkdir(destination.to_native(), allow_exist=false)
+  @async_fs.mkdir(destination.to_native())
   errdefer @fsops.cleanup_copy(destination)
-  let data = @async_fs.read_file(source.to_native())
-  let archive = @zip.read_all(data.binary())
+  let data = @async_fs.read_binary(source.to_native())
+  let archive = @zip.read_all(data)
   for entry in archive.entries() {
     let name = entry.name()
     let components = extraction_components(name)
@@ -58,12 +58,12 @@ pub async fn unzip_entries(source : Path, destination : Path) -> Unit {
     }
     let output = destination.join(Path(components.join("/")))
     if name.has_suffix("/") {
-      @async_fs.mkdir(output.to_native(), recursive=true, allow_exist=true)
+      @async_fs.mkdir(output.to_native(), recursive=true, allow_existing=true)
     } else {
       @async_fs.mkdir(
         output.dirname().to_native(),
         recursive=true,
-        allow_exist=true,
+        allow_existing=true,
       )
       let file = @async_fs.create(output.to_native(), allow_existing=false)
       defer file.close()

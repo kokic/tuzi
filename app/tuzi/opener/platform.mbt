@@ -36,6 +36,6 @@ fn system_open_command(kind : SystemOpenKind) -> OpenCommand {
         arguments: [Target],
       }
     Linux => { program: "xdg-open", arguments: [Target], }
-    Windows => panic()
+    _ => panic()
   }
 }

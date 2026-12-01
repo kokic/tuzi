@@ -7,8 +7,8 @@ import {
   "kokic/tuzi" @shared,
   "kokic/tuzi/app/tuzi/fsops",
   "kokic/uniform-path" @uniform_path,
-  "moonbitlang/async/fs" @async_fs,
-  "moonbitlang/async",
+  "moonbitlang/core/async/fs" @async_fs,
+  "moonbitlang/core/async",
 }
 
 supported_targets = "native"

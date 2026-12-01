@@ -46,7 +46,7 @@ async fn remove_tree_windows(path : Path, inside_git_dir~ : Bool) -> Unit {
       }
     }
   }
-  @async_fs.rmdir(path_string)
+  @async_fs.remove(path_string)
 }
 
 ///|
@@ -61,7 +61,7 @@ async fn remove_file_windows(
     return
   }
   @async_fs.remove(path) catch {
-    @os_error.OSError(_) as error if error.is_EACCES() => {
+    @os_error.OsError(AccessDenied, ..) as error => {
       guard clear_file_readonly_attribute(path) else { raise error }
       @async_fs.remove(path)
     }
@@ -79,7 +79,7 @@ extern "C" fn clear_file_readonly_attribute_raw(path : String) -> Int32 = "tuzi_
 fn clear_file_readonly_attribute(path : String) -> Bool raise {
   let status = clear_file_readonly_attribute_raw(path)
   guard status >= 0 else {
-    raise @os_error.OSError(-status, context="clear read-only: \{path}")
+    raise @os_error.from_errno(-status, context="clear read-only: \{path}")
   }
   status == 1
 }

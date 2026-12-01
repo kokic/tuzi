@@ -42,8 +42,11 @@ async fn copy_file(from : Path, to : Path) -> Unit {
     dst.close()
     cleanup_copy(to)
   }
-  while src.read_some(max_len=64 * 1024) is Some(data) {
-    dst.write(data)
+  let buffer = FixedArray::make(64 * 1024, b'\x00')
+  while true {
+    let count = src.read_into(buffer.mut_view())
+    guard count > 0 else { break }
+    dst.write(Bytes::from_array(buffer[:count]))
     @async.pause()
   }
 }
@@ -55,8 +58,8 @@ extern "C" fn is_cross_device_error(code : Int32) -> Bool = "tuzi_is_cross_devic
 pub async fn move_entry(from : Path, to : Path) -> Unit {
   validate_transfer(from, to)
   rename_path(from, to) catch {
-    @os_error.OSError(code, ..) as error => {
-      guard is_cross_device_error(code) else { raise error }
+    @os_error.OsError(_, raw_code~, ..) as error => {
+      guard is_cross_device_error(raw_code) else { raise error }
       copy_tree(from, to)
       remove_path(from) catch {
         error => raise SourceRemovalFailed(from, to, error)

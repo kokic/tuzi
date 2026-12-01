@@ -14,20 +14,20 @@ async fn list_entries(path : Path, include_markers~ : Bool) -> Array[Entry] {
     jobs.push(() => {
       let full = path.join(Path("./\{entry.name}"))
       Some(read_entry(full, include_markers~)) catch {
-        @os_error.OSError(_, ..) as error if error.is_ENOENT() => None
+        @os_error.OsError(NotFound, ..) => None
         error => raise error
       }
     })
   }
-  @async.all(jobs[:], max_concurrent=8).filter_map(entry => entry)
+  @async.all(jobs[:], max_concurrency=8).filter_map(entry => entry)
 }
 
 ///|
 async fn read_entry(path : Path, include_markers~ : Bool) -> Entry {
   let full_path = path.to_native()
   let kind = Ok(read_entry_kind(path)) catch {
-    @os_error.OSError(_, ..) as error if error.is_ENOENT() => raise error
-    @os_error.OSError(_, ..) as error => Err(api_failure(error))
+    @os_error.OsError(NotFound, ..) as error => raise error
+    @os_error.OsError(_, ..) as error => Err(api_failure(error))
     error => raise error
   }
   let is_dir = kind is Ok(kind) && kind.is_dir()
@@ -37,7 +37,7 @@ async fn read_entry(path : Path, include_markers~ : Bool) -> Entry {
       error => Err(api_failure(error))
     }
   }
-  let mtime = Ok(@fsops.to_unix_seconds(@async_fs.mtime(full_path).0)) catch {
+  let mtime = Ok(@async_fs.mtime(full_path).sec()) catch {
     error => Err(api_failure(error))
   }
   let marker = {
@@ -77,7 +77,7 @@ async fn directory_child_counts(
       }
     },
   )
-  Map::from_array(@async.all(jobs[:], max_concurrent=8))
+  Map::from_array(@async.all(jobs[:], max_concurrency=8))
 }
 
 ///|
@@ -92,14 +92,14 @@ async fn read_entry_kind(path : Path) -> @shared.EntryKind {
         )
         SymbolicLink(target, read_entry_kind(target))
       } catch {
-        @os_error.OSError(_, ..) as error => UnresolvedLink(api_failure(error))
+        @os_error.OsError(_, ..) as error => UnresolvedLink(api_failure(error))
         error => raise error
       }
     Socket => Socket
     Pipe => Pipe
     BlockDevice => BlockDevice
     CharDevice => CharDevice
-    Unknown => Unknown
+    _ => Unknown
   }
 }
 

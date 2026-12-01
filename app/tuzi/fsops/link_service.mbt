@@ -39,23 +39,23 @@ async fn link_command(
   arguments : Array[String],
   extra_env~ : Map[String, String] = {},
 ) -> String {
-  let (stdin, writer) = @process.write_to_process()
-  writer.close()
-  let (code, stdout, stderr) = @process.collect_output(
+  let output = @process.run(
     program,
     arguments,
-    stdin~,
+    stdin=Empty,
+    stdout=Collect,
+    stderr=Collect,
     extra_env~,
     no_console_window=true,
   )
-  guard code == 0 else {
+  guard output.exit_code == 0 else {
     raise LinkError::LinkCommandFailed(
       program,
-      code,
-      stdout.text() + stderr.text(),
+      output.exit_code,
+      output.stdout_text() + output.stderr_text(),
     )
   }
-  stdout.text()
+  output.stdout_text()
 }
 
 ///|
@@ -90,13 +90,13 @@ pub async fn edit_link(
   }
   @async.protect_from_cancel(() => {
     let token = path_from_native(@async_fs.tmpdir(prefix="tuzi-link"))
-    defer @async_fs.rmdir(token.to_native())
+    defer @async_fs.remove(token.to_native())
     let staging = destination.dirname().join(Path("./.\{token.basename()}"))
     @async_fs.mkdir(staging.to_native())
     let replacement = staging.join(Path("new"))
     let backup = staging.join(Path("previous"))
     {
-      errdefer @async_fs.rmdir(staging.to_native())
+      errdefer @async_fs.remove(staging.to_native())
       create_link_like(source, replacement, target)
     }
     let same_path = filesystem_path_key(source) ==
@@ -104,7 +104,7 @@ pub async fn edit_link(
     if same_path {
       errdefer {
         @async_fs.remove(replacement.to_native())
-        @async_fs.rmdir(staging.to_native())
+        @async_fs.remove(staging.to_native())
       }
       relocate_link(source, backup)
     }
@@ -116,7 +116,7 @@ pub async fn edit_link(
           }
         }
         @async_fs.remove(replacement.to_native())
-        @async_fs.rmdir(staging.to_native())
+        @async_fs.remove(staging.to_native())
       })
       relocate_link(replacement, destination)
     }
@@ -131,10 +131,10 @@ pub async fn edit_link(
             recovery => raise LinkError::RecoveryFailed(backup, recovery)
           }
         }
-        @async_fs.rmdir(staging.to_native())
+        @async_fs.remove(staging.to_native())
       })
       @async_fs.remove(previous.to_native())
     }
-    @async_fs.rmdir(staging.to_native())
+    @async_fs.remove(staging.to_native())
   })
 }
