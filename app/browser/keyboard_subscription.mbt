@@ -33,16 +33,19 @@ fn Model::keyboard_command(
   event : @dom.KeyboardEvent,
   emit : Emit[Msg],
 ) -> Cmd {
+  let key = event.key()
   guard !event.get_default_prevented() &&
     !event
     .target()
     .to_element()
     .map_or(false, element => {
       element.closest(
-        "button, a[href], select, textarea, summary, [contenteditable]:not([contenteditable=false]), [role=button], [role=menu], [role=combobox], [role=listbox]",
+        "select, textarea, summary, [contenteditable]:not([contenteditable=false]), [role=menu], [role=combobox], [role=listbox]",
       )
       is Some(_) ||
-      (!model.editing && element.closest("input") is Some(_))
+      (!model.editing && element.closest("input") is Some(_)) ||
+      (key != "Escape" &&
+      element.closest("button, a[href], [role=button]") is Some(_))
     }) else {
     return @rabbita.none
   }
@@ -51,7 +54,7 @@ fn Model::keyboard_command(
     !event.ctrl_key() &&
     !event.meta_key() &&
     !event.alt_key() {
-    match event.key() {
+    match key {
       "Tab" => event.prevent_default()
       " " if !model.editing => event.prevent_default()
       "/" if !model.editing && !event.repeat() => event.prevent_default()
