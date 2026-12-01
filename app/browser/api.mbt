@@ -46,16 +46,16 @@ fn[T : FromJson] request_api(
     try {
       let url = @dom.window().origin() + path
       let (response, data) = if body is Some(body) {
-        @http.post(url, body, headers={ "Content-Type": "application/json" })
+        @http.post_json(url, body, headers={
+          "Content-Type": "application/json",
+        })
       } else {
         @http.get(url)
       }
       guard response.code is (200..<300) else {
         return Err(Unconfirmed("HTTP \{response.code} \{response.reason}"))
       }
-      let response : @tuzi.ApiResponse[T] = @json.from_json(
-        @json.parse(data.text()),
-      )
+      let response : @tuzi.ApiResponse[T] = @json.from_json(data.json())
       match response {
         Success(value) => Ok(value)
         Failure(error) => Err(Rejected(error))

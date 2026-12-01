@@ -118,8 +118,7 @@ pub async fn OpenService::open(
     write_launch_log=Some(write_launch_log),
     no_console_window=true,
   ) catch {
-    @os_error.OSError(_, ..) as error if error.is_ENOENT() =>
-      raise ProgramMissing(command.program)
+    @os_error.OsError(NotFound, ..) => raise ProgramMissing(command.program)
     error => raise error
   }
 }

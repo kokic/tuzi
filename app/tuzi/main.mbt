@@ -133,6 +133,6 @@ fn parse_server_config(
 ///|
 async fn launch_browser(port : UInt16) -> Unit {
   let url = "http://127.0.0.1:\{port}/"
-  @stdio.stdout.write("tuzi: \{url}\n")
+  @stdio.stdout.text.write("tuzi: \{url}\n")
   @opener.open_url(url)
 }

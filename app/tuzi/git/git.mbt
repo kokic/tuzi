@@ -35,19 +35,19 @@ pub impl Show for GitError with fn to_string(self) {
 
 ///|
 async fn git_command(arguments : Array[String]) -> (Int32, String, String) {
-  let (stdin, writer) = @process.write_to_process()
-  writer.close()
-  let (code, stdout, stderr) = @process.collect_output(
+  let output = @process.run(
     "git",
     arguments,
-    stdin~,
+    stdin=Empty,
+    stdout=Collect,
+    stderr=Collect,
     extra_env={ "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "Never" },
     no_console_window=true,
   ) catch {
-    @os_error.OSError(_, ..) as error if error.is_ENOENT() => raise GitMissing
+    @os_error.OsError(NotFound, ..) => raise GitMissing
     error => raise error
   }
-  (code, stdout.text(), stderr.text())
+  (output.exit_code, output.stdout_text(), output.stderr_text())
 }
 
 ///|

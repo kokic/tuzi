@@ -2,10 +2,10 @@ import {
   "kokic/tuzi" @shared,
   "kokic/tuzi/app/tuzi/fsops",
   "kokic/uniform-path" @uniform_path,
-  "moonbitlang/async",
-  "moonbitlang/async/fs" @async_fs,
-  "moonbitlang/async/os_error",
-  "moonbitlang/async/process",
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/fs" @async_fs,
+  "moonbitlang/core/async/os_error",
+  "moonbitlang/core/async/process",
 }
 
 supported_targets = "native"

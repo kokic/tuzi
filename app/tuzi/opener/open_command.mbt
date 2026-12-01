@@ -26,5 +26,5 @@ async fn OpenCommand::launch(
   if write_launch_log is Some(write_launch_log) {
     write_launch_log("open: \{self.program} \{Json(arguments).stringify()}")
   }
-  ignore(@process.spawn_orphan(self.program, arguments, no_console_window~))
+  @process.spawn_orphan(self.program, arguments, no_console_window~).close()
 }

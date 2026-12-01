@@ -46,7 +46,7 @@ async fn save_markdown_file(request : @shared.MarkdownSaveRequest) -> Unit {
     guard current.kind() is Regular else { raise MarkdownTargetNotRegular }
     let revision = current.ctime()
     guard current.size() == expected.length().to_int64() &&
-      current.read_all().binary() == expected else {
+      current.read_all() == expected else {
       raise MarkdownChanged
     }
     revision
@@ -55,6 +55,6 @@ async fn save_markdown_file(request : @shared.MarkdownSaveRequest) -> Unit {
     raise MarkdownChanged
   }
   @async.protect_from_cancel(() => {
-    @async_fs.write_file(native, request.source, create_mode=TruncateExisting)
+    @async_fs.write_text(native, request.source, create_mode=TruncateExisting)
   })
 }

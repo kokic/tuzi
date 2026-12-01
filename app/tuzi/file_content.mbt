@@ -56,7 +56,12 @@ async fn stream_file(path : Path, res : @moonback.Responder) -> Unit {
     },
   ]
   let writer = res.respond(headers~)
-  writer.write_reader(file)
+  let buffer = FixedArray::make(64 * 1024, b'\x00')
+  while true {
+    let count = file.read_into(buffer.mut_view())
+    guard count > 0 else { break }
+    writer.write(Bytes::from_array(buffer[:count]))
+  }
 }
 
 ///|

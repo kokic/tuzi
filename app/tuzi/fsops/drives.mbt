@@ -9,7 +9,9 @@ extern "C" fn logical_drives_raw() -> Int32 = "tuzi_logical_drives"
 #cfg(platform="windows")
 pub fn list_drives() -> Array[Path] raise {
   let mask = logical_drives_raw()
-  guard mask >= 0 else { raise @os_error.OSError(-mask, context="list drives") }
+  guard mask >= 0 else {
+    raise @os_error.from_errno(-mask, context="list drives")
+  }
   let drives = []
   for index = 0; index < 26; index = index + 1 {
     guard (mask & (1 << index)) != 0 else { continue }
@@ -32,7 +34,7 @@ pub async fn list_drives() -> Array[Path] {
       let error = FixedArray::make(1, 0)
       let data = mount_points_raw(error)
       guard error[0] == 0 else {
-        raise @os_error.OSError(error[0], context="list storage locations")
+        raise @os_error.from_errno(error[0], context="list storage locations")
       }
       let paths = data
         .iter()
@@ -41,9 +43,9 @@ pub async fn list_drives() -> Array[Path] {
       storage_locations(paths)
     }
     Linux => {
-      let data = @async_fs.read_file("/proc/self/mountinfo").binary()
+      let data = @async_fs.read_binary("/proc/self/mountinfo")
       storage_locations(parse_mountinfo(data[:]))
     }
-    Windows => panic()
+    _ => panic()
   }
 }
