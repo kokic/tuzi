@@ -548,19 +548,21 @@ fn menu_handle_keydown(
   let rtl = ui_element_is_rtl(container)
   let open_submenu_key = if rtl { "ArrowLeft" } else { "ArrowRight" }
   let close_submenu_key = if rtl { "ArrowRight" } else { "ArrowLeft" }
-  if key == "Escape" && active_submenu is Some(active_submenu) {
-    event.prevent_default()
-    event.stop_propagation()
-    let submenu_key = active_submenu
-      .get_attribute("data-submenu-owner")
-      .unwrap_or("")
-    (binding.dispatch.val)(3, -1, submenu_key, "")
-    menu_focus_submenu_trigger(binding, submenu_key)
-    return
-  }
   if key == "Escape" {
+    guard binding.root.get_attribute("data-state") == Some("open") else {
+      return
+    }
     event.prevent_default()
-    (binding.dispatch.val)(1, -1, "", "")
+    if active_submenu is Some(active_submenu) {
+      event.stop_propagation()
+      let submenu_key = active_submenu
+        .get_attribute("data-submenu-owner")
+        .unwrap_or("")
+      (binding.dispatch.val)(3, -1, submenu_key, "")
+      menu_focus_submenu_trigger(binding, submenu_key)
+    } else {
+      (binding.dispatch.val)(1, -1, "", "")
+    }
     return
   }
   if items.length() == 0 {
