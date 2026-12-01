@@ -40,18 +40,22 @@ body {
 #tuzi[data-tuzi-theme="light"] {
   --rui-background: #fcfbf8;
   --rui-foreground: #17344d;
+  --rui-secondary: #f2f2f2;
+  --rui-accent: #eaeaea;
+  --tuzi-pane-header-hover-background: #e1e1e1;
   --tuzi-divider-color: var(--rui-foreground);
 }
 
 #tuzi[data-tuzi-theme="dark"] {
   --rui-background: #282c34;
   --rui-foreground: #cccccc;
+  --rui-secondary: #30343a;
+  --rui-accent: #363a40;
+  --tuzi-pane-header-hover-background: #3f4349;
   --tuzi-divider-color: var(--rui-foreground);
 }
 
 #tuzi {
-  /* Both modes share the same relationships; dark tones increase lightness. */
-  --tuzi-pane-header-hover-background: oklch(from var(--rui-background) calc(l + var(--rui-tone-direction) * 0.075) c h);
   --tuzi-marked-background: var(--rui-field-label-checked-bg);
   --tuzi-selection-background: var(--rui-accent);
   --tuzi-selection-indicator: var(--rui-ring);
