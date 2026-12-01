@@ -5,8 +5,13 @@ import {
   "moonbitlang/core/async",
   "moonbitlang/core/async/process",
   "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
   "moonbitlang/x/path",
 }
+
+// JSON is only used on Windows; UTF-8 decoding is only used on Unix.
+// moon.pkg cannot condition imports on the OS.
+warnings = "-unused_package"
 
 supported_targets = "native"
 
