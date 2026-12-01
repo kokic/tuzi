@@ -1,6 +1,6 @@
 name = "kokic/tuzi"
 
-version = "0.4.0"
+version = "0.4.1"
 
 import {
   "moonbit-community/rabbita@0.17.2",
