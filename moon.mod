@@ -1,15 +1,15 @@
 name = "kokic/tuzi"
 
-version = "0.3.2"
+version = "0.3.3"
 
 import {
-  "moonbitlang/async@0.22.9",
-  "moonbit-community/rabbita@0.17.0",
-  "moonbitlang/moonback@0.8.10",
-  "moonbitlang/x@0.5.7",
+  "moonbitlang/async@0.22.11",
+  "moonbit-community/rabbita@0.17.2",
+  "moonbitlang/moonback@0.8.11",
+  "moonbitlang/x@0.5.9",
   "moonbit-community/cmark@0.4.17",
   "kokic/uniform-path@0.1.6",
-  "kokic/katex-parser@0.7.0",
+  "kokic/katex-parser@0.7.4",
 }
 
 readme = "README.md"
