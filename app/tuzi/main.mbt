@@ -1,4 +1,7 @@
 ///|
+let default_host = "127.0.0.1"
+
+///|
 let default_port : UInt16 = 4000
 
 ///|
@@ -16,6 +19,10 @@ impl Show for PortError with fn to_string(self) {
 ///|
 async fn main {
   let cmd = build_command().parse()
+  let host = match cmd.values {
+    { "host": [host], .. } => host
+    _ => default_host
+  }
   let port = server_port(@env.get_env_vars(), cmd)
   let openers = @opener.OpenService::new()
   let config = parse_server_config(cmd, openers.registry)
@@ -32,9 +39,9 @@ async fn main {
       config=@moonback.Config(stop_timeout=0),
     )
     defer app.close()
-    let listener = @moonback.listen(reuse_addr=true, port~)
+    let listener = @moonback.listen(reuse_addr=true, host~, port~)
     if !headless {
-      launch_browser(port)
+      launch_browser(listener.addr.to_string(), port)
     }
     app.serve(listener)
   })
@@ -70,6 +77,7 @@ fn build_command() -> @argparse.Command {
         "entry-appearance",
         about="entry appearance: plain or decorated (file type colors), default \{@shared.EntryAppearance::default().to_string()}",
       ),
+      OptionArg("host", about="server IP address, default \{default_host}"),
       OptionArg("port", short='p', about="server port, default \{default_port}"),
       OptionArg(
         "theme",
@@ -131,8 +139,15 @@ fn parse_server_config(
 }
 
 ///|
-async fn launch_browser(port : UInt16) -> Unit {
-  let url = "http://127.0.0.1:\{port}/"
+async fn launch_browser(addr : String, port : UInt16) -> Unit {
+  let endpoint = if addr == "0.0.0.0:\{port}" {
+    "\{default_host}:\{port}"
+  } else if addr == "[::]:\{port}" {
+    "[::1]:\{port}"
+  } else {
+    addr
+  }
+  let url = "http://\{endpoint}/"
   @stdio.stdout.text.write("tuzi: \{url}\n")
   @opener.open_url(url)
 }
