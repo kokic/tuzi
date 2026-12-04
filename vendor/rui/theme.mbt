@@ -501,6 +501,11 @@ const UiInteractionCss : String =
   #|      --rui-control-line-height:1.25rem;
   #|    }
   #|  }
+  #|  :where([data-slot="popover-content"],[data-slot="select-content"],[data-slot="dropdown-menu-content"],[data-slot="context-menu-content"]):popover-open,
+  #|  [data-submenu-owner]:is(:popover-open,[data-state="open"]),
+  #|  dialog[data-slot="popover-content"][open] {
+  #|    display:flex;
+  #|  }
   #|  /* A submenu can render its open state just before showPopover() promotes
   #|     it to the top layer. Keep that pre-promotion frame non-painting; the
   #|     @starting-style block below owns the visible entry transition. */
