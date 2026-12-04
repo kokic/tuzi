@@ -3,35 +3,26 @@ fn TextPreviewContext::dialog(
   context : TextPreviewContext,
   emit : Emit[Msg],
 ) -> Html {
-  modal(
-    context.path.basename(),
-    emit,
-    size=Reading(tall=false),
-    style=[
-      "height: min(780px, calc(100dvh - 32px))", "max-height: calc(100dvh - 32px)",
-      "display: flex", "flex-direction: column", "overflow: hidden",
-    ],
-    [
-      @rui.scroll_area(
-        orientation=Horizontal,
-        attrs=@html.Attrs::build().aria_label("Text preview"),
-        style=[
-          "height: auto",
-          "flex: 1",
-          "min-height: 0",
-          "overflow-y: auto",
-          "padding: 12px",
-          "border: 1px solid var(--rui-border)",
-          "user-select: text",
-          ..if context.content is Loading {
-            ["display: flex", "flex-direction: column"]
-          },
-        ],
-        context.content_view(),
-      ),
-      dialog_close_footer_view(),
-    ],
-  )
+  modal(context.path.basename(), emit, size=Reading, [
+    @rui.scroll_area(
+      orientation=Horizontal,
+      attrs=@html.Attrs::build().aria_label("Text preview"),
+      style=[
+        "height: auto",
+        "flex: 1",
+        "min-height: 0",
+        "overflow-y: auto",
+        "padding: 12px",
+        "border: 1px solid var(--rui-border)",
+        "user-select: text",
+        ..if context.content is Loading {
+          ["display: flex", "flex-direction: column"]
+        },
+      ],
+      context.content_view(),
+    ),
+    dialog_close_footer_view(),
+  ])
 }
 
 ///|

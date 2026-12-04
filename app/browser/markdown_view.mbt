@@ -41,13 +41,9 @@ fn MarkdownContext::dialog(context : MarkdownContext, emit : Emit[Msg]) -> Html 
   modal(
     context.path.basename(),
     emit,
-    size=Reading(tall=false),
+    size=Reading,
     closedby=if dirty { "none" } else { "any" },
     show_close=!dirty,
-    style=[
-      "height: min(780px, calc(100dvh - 32px))", "max-height: calc(100dvh - 32px)",
-      "display: flex", "flex-direction: column", "overflow: hidden",
-    ],
     [
       @rui.tabs_root(
         value=context.view.label(),
@@ -64,7 +60,6 @@ fn MarkdownContext::dialog(context : MarkdownContext, emit : Emit[Msg]) -> Html 
                 controls="markdown-panel-\{label}",
                 selected=context.view == view,
                 on_value_change=emit.map(_ => MarkdownEvent(ViewChanged(view))),
-                style=[@presentation.UI_FONT_STYLE],
                 [view.icon(), span(label)],
               )
             }),
@@ -117,7 +112,6 @@ fn MarkdownContext::dialog(context : MarkdownContext, emit : Emit[Msg]) -> Html 
         ),
         @rui.button(
           type_="button",
-          style=[@presentation.UI_FONT_STYLE],
           disabled=!dirty || saving,
           on_click=emit(MarkdownEvent(Save(context.id))),
           if saving {

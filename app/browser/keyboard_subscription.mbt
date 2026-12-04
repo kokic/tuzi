@@ -44,8 +44,10 @@ fn Model::keyboard_command(
       )
       is Some(_) ||
       (!model.editing && element.closest("input") is Some(_)) ||
-      (key != "Escape" &&
-      element.closest("button, a[href], [role=button]") is Some(_))
+      (
+        key != "Escape" &&
+        element.closest("button, a[href], [role=button]") is Some(_)
+      )
     }) else {
     return @rabbita.none
   }

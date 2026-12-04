@@ -31,7 +31,7 @@ fn Entry::file_name_view(entry : Entry, color : String) -> Html {
 fn Entry::directory_name_view(entry : Entry, color : String) -> Html {
   entry.name_container(color, [
     truncated_name_view(entry.name),
-    span(style=["flex: none"], "/"),
+    span(class="entry-name-suffix", "/"),
   ])
 }
 
@@ -47,13 +47,10 @@ fn Entry::symbolic_link_name_view(
     [
       link_name_view(entry.name),
       ..if directory {
-        [span(style=["flex: none"], "/")]
+        [span(class="entry-name-suffix", "/")]
       },
       link_arrow_view(),
-      span(
-        style=["min-width: 3ch", "overflow: hidden", "text-overflow: ellipsis"],
-        target,
-      ),
+      span(class="entry-link-target", target),
     ],
   )
 }
@@ -62,10 +59,7 @@ fn Entry::symbolic_link_name_view(
 fn Entry::unresolved_link_name_view(entry : Entry, color : String) -> Html {
   entry.name_container(color, [
     link_name_view(entry.name),
-    span(
-      style=["margin-left: 0.5em", "color: var(--rui-muted-foreground)"],
-      "Target unavailable",
-    ),
+    span(class="entry-name-note", "Target unavailable"),
   ])
 }
 
@@ -81,12 +75,7 @@ fn Entry::name_container(
     [
       ..children,
       ..if entry.kind is Ok(_) && entry.marker is Err(_) {
-        [
-          span(
-            style=["margin-left: 0.5em", "color: var(--rui-muted-foreground)"],
-            "Marker unavailable",
-          ),
-        ]
+        [span(class="entry-name-note", "Marker unavailable")]
       },
     ],
   )
@@ -94,33 +83,19 @@ fn Entry::name_container(
 
 ///|
 fn truncated_name_view(name : String) -> Html {
-  span(
-    style=[
-      "min-width: 0", "overflow: hidden", "text-overflow: ellipsis", "text-decoration-line: var(--tuzi-entry-name-decoration, none)",
-    ],
-    name,
-  )
+  span(class="entry-name-text", name)
 }
 
 ///|
 fn link_name_view(name : String) -> Html {
-  span(
-    style=[
-      "flex: none", "max-width: 50cqw", "overflow: hidden", "text-overflow: ellipsis",
-      "text-decoration-line: var(--tuzi-entry-name-decoration, none)",
-    ],
-    name,
-  )
+  span(class="entry-link-name", name)
 }
 
 ///|
 #warnings("-alert_xss_vulnerable")
 fn link_arrow_view() -> Html {
   span(
-    style=[
-      "display: inline-flex", "flex: none", "align-self: center", "width: 1em", "height: 1em",
-      "margin: 0 0.5em",
-    ],
+    class="entry-link-arrow",
     attrs=@html.Attrs::build().inner_html(SvgRightArrow),
     @html.nothing,
   )
@@ -128,4 +103,4 @@ fn link_arrow_view() -> Html {
 
 ///|
 const SvgRightArrow : String =
-  #|<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-move-right preview-icon"><path d="M18 8L22 12L18 16"/><path d="M2 12H22"/></svg>
+  #|<svg xmlns="http://www.w3.org/2000/svg" width="1em" height="1em" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8L22 12L18 16"/><path d="M2 12H22"/></svg>

@@ -201,11 +201,7 @@ fn InfoContext::font_preview_view(
       Loaded(Ok(_)) =>
         div([
           @rui.field([
-            @rui.field_label(
-              for_=input_id,
-              style=[@presentation.UI_FONT_STYLE],
-              "Preview text",
-            ),
+            @rui.field_label(for_=input_id, "Preview text"),
             @rui.textarea(
               id=input_id,
               value=preview.text,
@@ -221,7 +217,7 @@ fn InfoContext::font_preview_view(
                 "line-height: 1.6",
                 "white-space: pre-wrap",
                 "max-height: 45dvh",
-                "overflow-y: hidden",
+                "overflow-y: auto",
               ],
             ),
           ]),

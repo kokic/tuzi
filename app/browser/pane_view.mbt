@@ -44,35 +44,26 @@ fn Pane::pane_view(
         class=if active { "phead is-active" } else { "phead" },
         breadcrumbs,
       ),
-      "sort": div(
-        class="phead",
-        style=[
-          "justify-content: flex-end", "border-bottom: 1px solid var(--tuzi-divider-color)",
-        ],
-        [
-          history_menu,
-          bookmark_menu,
-          pane_filter_view(idx, pane.id, filter.unwrap_or(""), emit),
-          @rui.button(
-            variant=Ghost,
-            size=Xs,
-            style=[@presentation.UI_FONT_STYLE, "flex: none"],
-            title="Go to directory",
-            attrs=@html.Attrs::build().aria_label("Go to directory"),
-            on_click=emit(GotoEvent(Open(idx, pane.path))),
-            pane_action_label("Goto", goto_icon()),
-          ),
-          sort_select,
-        ],
-      ),
+      "sort": div(class="phead phead-controls", [
+        history_menu,
+        bookmark_menu,
+        pane_filter_view(idx, pane.id, filter.unwrap_or(""), emit),
+        @rui.button(
+          variant=Ghost,
+          size=Xs,
+          style=["flex: none"],
+          title="Go to directory",
+          attrs=@html.Attrs::build().aria_label("Go to directory"),
+          on_click=emit(GotoEvent(Open(idx, pane.path))),
+          pane_action_label("Goto", goto_icon()),
+        ),
+        sort_select,
+      ]),
       "content": div(
+        class="tuzi-pane-content",
         attrs=@html.Attrs::build().on_click(_event => {
           emit(PaneEvent(Activate(idx)))
         }),
-        style=[
-          "position: relative", "display: flex", "flex-direction: column", "flex: 1",
-          "min-width: 0", "min-height: 0",
-        ],
         {
           "status": match pane.loading {
             Unloaded | Loading => @html.nothing
@@ -113,10 +104,7 @@ fn Pane::pane_view(
           },
           "loading": if pane.loading is (Unloaded | Loading) {
             div(
-              style=[
-                "position: absolute", "inset: 0", "display: flex", "align-items: center",
-                "justify-content: center", "pointer-events: none",
-              ],
+              class="tuzi-pane-loading",
               @rui.spinner(label="Loading directory…"),
             )
           } else {

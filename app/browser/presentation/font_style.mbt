@@ -1,8 +1,4 @@
 ///|
-/// UI and prose use the active theme's UI family.
-pub const UI_FONT_STYLE : String = "font-family: var(--tuzi-font-ui)"
-
-///|
 /// File names, filter input, text/code and shortcuts use the content family.
 pub const CONTENT_FONT_STYLE : String = "font-family: var(--tuzi-font-content)"
 

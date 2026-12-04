@@ -47,7 +47,7 @@ fn progress_dialog(
   modal(
     title,
     emit,
-    size=Wide(tall=false),
+    size=Wide,
     [
       ..if interrupted {
         [task_error_view(title, jobs.sync_error)]

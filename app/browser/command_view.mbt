@@ -6,16 +6,14 @@ fn global_command_view(emit : Emit[Msg]) -> Val[Html] {
   @rui.command_dialog(
     id=CommandDialogId,
     aria_label="Command",
-    style=[@presentation.UI_FONT_STYLE, "width: min(40rem, calc(100vw - 2rem))"],
+    style=["width: min(40rem, calc(100vw - 2rem))"],
     attrs=@html.Attrs::build().on_keydown(event => {
       event.stop_propagation()
       @rabbita.none
     }),
     scope => {
       @html.fragment([
-        @rui.command_input(scope~, placeholder="Type a command…", input_style=[
-          @presentation.UI_FONT_STYLE,
-        ]),
+        @rui.command_input(scope~, placeholder="Type a command…"),
         @rui.command_list(
           scope~,
           style=["max-height: min(28rem, calc(100dvh - 6rem))"],
@@ -70,13 +68,7 @@ fn command_action_item(
   label : String,
   action : Cmd,
 ) -> Html {
-  @rui.command_item(
-    scope~,
-    value=label,
-    on_click=action,
-    style=[@presentation.UI_FONT_STYLE],
-    label,
-  )
+  @rui.command_item(scope~, value=label, on_click=action, label)
 }
 
 ///|

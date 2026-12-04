@@ -34,7 +34,6 @@ pub fn format_entry_meta(entry : Entry) -> String {
 
 ///|
 pub fn entry_size_view(entry : Entry) -> Html {
-  let style = ["grid-column: 2", "text-align: right"]
   let text = if entry.is_dir() {
     match entry.child_count {
       None => "…"
@@ -48,17 +47,16 @@ pub fn entry_size_view(entry : Entry) -> Html {
       Err(_) => "Unavailable"
     }
   }
-  span(class="entry-meta", style~, text)
+  span(class="entry-meta entry-size", text)
 }
 
 ///|
 pub fn entry_time_view(entry : Entry) -> Html {
-  let style = ["grid-column: 3", "text-align: right"]
   guard entry.mtime is Ok(time) else {
-    span(class="entry-meta", style~, "Unavailable")
+    span(class="entry-meta entry-time", "Unavailable")
   }
   let formatted = format_timestamp(time)
-  span(class="entry-meta", style~, [
+  span(class="entry-meta entry-time", [
     span(class="entry-time-year", formatted.year + "-"),
     span(formatted.month_day),
     span(class="entry-time-clock", " " + formatted.clock),

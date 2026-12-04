@@ -27,11 +27,7 @@ fn session_preview_dialog(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
         modal(
           context.path.basename(),
           emit,
-          size=Reading(tall=false),
-          style=[
-            "height: min(780px, calc(100dvh - 32px))", "max-height: calc(100dvh - 32px)",
-            "display: flex", "flex-direction: column", "overflow: hidden",
-          ],
+          size=Reading,
           [
             ..if context.content is Loaded(Ok(document)) &&
               !document.diagnostics.is_empty() {
@@ -100,11 +96,7 @@ fn session_scroller_view(id : Int32, document : @session.Document) -> Val[Html] 
   )
   @rui.message_scroller(
     id="session-\{id}",
-    style=[
-      @presentation.UI_FONT_STYLE,
-      "border: 1px solid var(--rui-border)",
-      "user-select: text",
-    ],
+    style=["border: 1px solid var(--rui-border)", "user-select: text"],
     scope => {
       [
         @rui.message_scroller_viewport(
@@ -118,7 +110,6 @@ fn session_scroller_view(id : Int32, document : @session.Document) -> Val[Html] 
           direction=ScrollStart,
           size=Sm,
           label="Jump to first message",
-          style=[@presentation.UI_FONT_STYLE],
           "Top",
         ),
         @rui.message_scroller_button(
@@ -126,7 +117,6 @@ fn session_scroller_view(id : Int32, document : @session.Document) -> Val[Html] 
           direction=ScrollEnd,
           size=Sm,
           label="Jump to latest message",
-          style=[@presentation.UI_FONT_STYLE],
           "Latest",
         ),
       ]

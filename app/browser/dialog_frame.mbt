@@ -9,9 +9,10 @@ const DialogDescriptionId : String = "tuzi-dialog-description"
 
 ///|
 priv enum ModalSize {
-  Small(tall~ : Bool)
-  Wide(tall~ : Bool)
-  Reading(tall~ : Bool)
+  Small
+  Wide
+  WideScroll(tall~ : Bool)
+  Reading
 }
 
 ///|
@@ -19,8 +20,7 @@ fn modal(
   title : String,
   emit : Emit[Msg],
   children : Array[Html],
-  size~ : ModalSize = Small(tall=false),
-  style~ : Array[String] = [],
+  size~ : ModalSize = Small,
   description? : String,
   closedby? : String,
   show_close~ : Bool = true,
@@ -31,6 +31,10 @@ fn modal(
   if description is Some(_) {
     ignore(attrs.aria_describedby(DialogDescriptionId))
   }
+  let flex_column = [
+    "max-height: calc(100dvh - 32px)", "display: flex", "flex-direction: column",
+    "overflow: hidden",
+  ]
   @rui.dialog(
     id=DialogId,
     attrs~,
@@ -38,26 +42,26 @@ fn modal(
     show_close~,
     on_close=_ => emit(DialogCancel),
     style=[
-      @presentation.UI_FONT_STYLE,
       "overflow-wrap: anywhere",
-      "border-radius: 0",
       ..match size {
-        Small(_) => []
-        Wide(_) => ["width: min(640px, calc(100% - 2rem))"]
-        Reading(_) => ["width: 960px", "max-width: calc(100vw - 32px)"]
+        Small => []
+        Wide => ["width: min(640px, calc(100% - 2rem))"]
+        WideScroll(tall~) =>
+          [
+            "width: min(640px, calc(100% - 2rem))",
+            ..if tall {
+              ["height: calc(100dvh - 32px)"]
+            } else {
+              []
+            },
+            ..flex_column,
+          ]
+        Reading =>
+          [
+            "width: 960px", "max-width: calc(100vw - 32px)", "height: min(780px, calc(100dvh - 32px))",
+            ..flex_column,
+          ]
       },
-      ..match size {
-        Small(tall~) | Wide(tall~) | Reading(tall~) =>
-          if tall {
-            [
-              "height: calc(100dvh - 32px)", "max-height: calc(100dvh - 32px)", "display: flex",
-              "flex-direction: column", "overflow: hidden",
-            ]
-          } else {
-            []
-          }
-      },
-      ..style,
     ],
     [
       @rui.dialog_header(
@@ -76,13 +80,7 @@ fn modal(
 
 ///|
 fn dialog_body(children : Array[Html]) -> Html {
-  div(
-    style=[
-      "flex: 1 1 auto", "min-height: 0", "min-width: 0", "overflow-y: auto", "overflow-x: hidden",
-      "scrollbar-gutter: stable", "padding-inline: 4px",
-    ],
-    children,
-  )
+  div(class="tuzi-dialog-body", children)
 }
 
 ///|
@@ -92,26 +90,18 @@ fn dialog_close_button(
   disabled~ : Bool = false,
 ) -> Html {
   form(method_="dialog", [
-    @rui.button(
-      style=[@presentation.UI_FONT_STYLE],
-      variant=Outline,
-      type_="submit",
-      autofocus~,
-      disabled~,
-      label,
-    ),
+    @rui.button(variant=Outline, type_="submit", autofocus~, disabled~, label),
   ])
 }
 
 ///|
 fn dialog_keyboard_hint_view(action : String) -> Html {
-  p(
-    style=[
-      "margin: 0", "width: 100%", "color: var(--rui-muted-foreground)", "font-size: var(--tuzi-secondary-size)",
-      "line-height: 1.5",
-    ],
-    [kbd("Enter"), span(" to \{action} · "), kbd("Esc"), span(" to cancel")],
-  )
+  p(class="tuzi-dialog-hint", [
+    kbd("Enter"),
+    span(" to \{action} · "),
+    kbd("Esc"),
+    span(" to cancel"),
+  ])
 }
 
 ///|
@@ -125,14 +115,7 @@ fn dialog_confirm_footer_view(
   @rui.dialog_footer([
     dialog_keyboard_hint_view("confirm"),
     dialog_close_button("Cancel"),
-    @rui.button(
-      style=[@presentation.UI_FONT_STYLE],
-      variant~,
-      autofocus~,
-      disabled~,
-      on_click=on_confirm,
-      label,
-    ),
+    @rui.button(variant~, autofocus~, disabled~, on_click=on_confirm, label),
   ])
 }
 

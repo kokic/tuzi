@@ -5,7 +5,7 @@ fn task_details_dialog(
   emit : Emit[Msg],
 ) -> Html {
   guard tasks.iter().find_first(task => task.id == id) is Some(task) else {
-    modal("Task details", emit, size=Wide(tall=false), [
+    modal("Task details", emit, size=Wide, [
       @rui.empty(
         @rui.empty_header([
           @rui.empty_title("Task unavailable"),
@@ -29,12 +29,8 @@ fn task_details_dialog(
   modal(
     "Task details",
     emit,
-    size=Wide(tall=false),
+    size=WideScroll(tall=false),
     description?,
-    style=[
-      "max-height: calc(100dvh - 32px)", "display: flex", "flex-direction: column",
-      "overflow: hidden",
-    ],
     [
       @rui.item(style=["flex-shrink: 0"], [
         task_summary_view(task, full_path=true),
@@ -70,7 +66,6 @@ fn task_details_dialog(
       dialog_close_footer_view(label=if active { "Hide" } else { "Close" }, actions=[
         @rui.button(
           variant=Outline,
-          style=[@presentation.UI_FONT_STYLE],
           on_click=emit(ActivityOpen),
           "Back to Activity",
         ),

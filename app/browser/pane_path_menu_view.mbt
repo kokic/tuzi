@@ -19,7 +19,7 @@ fn pane_path_menu_view(
         class="tuzi-text-action",
         aria_label=label,
         title=label,
-        style=[@presentation.UI_FONT_STYLE, "flex: none"],
+        style=["flex: none"],
         pane_action_label(label, icon),
       ),
       @rui.dropdown_menu_content(

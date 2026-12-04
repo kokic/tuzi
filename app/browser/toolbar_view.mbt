@@ -3,30 +3,13 @@ fn Model::toolbar_view(model : Model, emit : Emit[Msg]) -> Html {
   let sel = model.pane_at(model.active).selected.length()
   div(id="bar", class="tuzi-toolbar", [
     div(
-      style=[
-        "display: flex", "align-items: center", "gap: 8px", "min-width: 0", "overflow: hidden",
-        "padding-right: 12px",
-      ],
+      class="tuzi-toolbar-group tuzi-toolbar-group-start",
       [
-        @rui.button(
-          style=[@presentation.UI_FONT_STYLE],
-          variant=Ghost,
-          size=Sm,
-          on_click=emit(HelpOpen),
-          "Help",
-        ),
+        @rui.button(variant=Ghost, size=Sm, on_click=emit(HelpOpen), "Help"),
         ..if sel > 0 {
-          [
-            span(
-              style=[
-                "font-variant-numeric: tabular-nums", "white-space: nowrap",
-              ],
-              "\{sel} selected",
-            ),
-          ]
+          [span(class="tuzi-toolbar-selection", "\{sel} selected")]
         },
         @rui.button(
-          style=[@presentation.UI_FONT_STYLE],
           variant=Ghost,
           size=Sm,
           on_click=@dialog.show(CommandDialogId),
@@ -36,30 +19,23 @@ fn Model::toolbar_view(model : Model, emit : Emit[Msg]) -> Html {
       ],
     ),
     div(
+      class="tuzi-toolbar-divider",
       attrs=@html.Attrs::build().aria_hidden("true"),
-      style=["align-self: stretch", "background: var(--tuzi-divider-color)"],
       @html.nothing,
     ),
-    div(
-      style=[
-        "display: flex", "align-items: center", "gap: 8px", "min-width: 0", "overflow: hidden",
-        "padding-left: 12px",
-      ],
-      [
-        model.entry_details_view(model.pane_at(model.active)),
-        @rui.button(
-          style=[@presentation.UI_FONT_STYLE],
-          variant=Ghost,
-          size=Sm,
-          title="Toggle light / dark theme",
-          on_click=emit(ThemeToggle),
-          match model.theme {
-            Light => "Light"
-            Dark => "Dark"
-          },
-        ),
-      ],
-    ),
+    div(class="tuzi-toolbar-group tuzi-toolbar-group-end", [
+      model.entry_details_view(model.pane_at(model.active)),
+      @rui.button(
+        variant=Ghost,
+        size=Sm,
+        title="Toggle light / dark theme",
+        on_click=emit(ThemeToggle),
+        match model.theme {
+          Light => "Light"
+          Dark => "Dark"
+        },
+      ),
+    ]),
   ])
 }
 
@@ -87,12 +63,7 @@ fn Model::status_view(model : Model, emit : Emit[Msg]) -> Html {
       @rui.button(
         variant=Ghost,
         size=Sm,
-        style=[
-          @presentation.UI_FONT_STYLE,
-          "min-width: 0",
-          "width: 100%",
-          "justify-content: flex-start",
-        ],
+        style=["min-width: 0", "width: 100%", "justify-content: flex-start"],
         title="View activity history",
         on_click=emit(ActivityOpen),
         [

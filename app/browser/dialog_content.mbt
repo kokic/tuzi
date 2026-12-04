@@ -105,7 +105,7 @@ fn delete_confirm_dialog(
         ]
       },
       @rui.scroll_area(
-        style=["height: auto", "max-height: 60vh"],
+        style=["height: auto", "max-height: 60dvh"],
         @rui.item_group(
           Map::from_iter(
             items
