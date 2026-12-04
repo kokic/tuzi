@@ -7,55 +7,36 @@ fn git_worktree_controls(
   emit : Emit[Msg],
 ) -> Html {
   let disabled = panel.loading || busy
-  div(
-    style=[
-      "display: grid", "gap: 8px", "min-width: 0", "padding-top: 12px", "border-top: 1px solid var(--rui-border)",
-    ],
-    [
-      div(
-        style=[
-          "display: flex", "align-items: center", "gap: 12px", "min-width: 0",
-        ],
-        [
-          p(
-            style=[
-              "margin: 0", "font-weight: var(--tuzi-weight-emphasis)", "flex-shrink: 0",
-            ],
-            "Worktrees",
-          ),
-          span(
-            class="tuzi-status-text",
-            style=[
-              "flex: 1", "font-size: var(--tuzi-secondary-size)", "color: var(--rui-muted-foreground)",
-            ],
-            "\{info.worktrees.length()} registered",
-          ),
-          @rui.button(
-            variant=Ghost,
-            size=Sm,
-            disabled~,
-            style=[@presentation.UI_FONT_STYLE],
-            title="git worktree prune",
-            on_click=emit(GitEvent(GitRun(context.entry.id, PruneWorktrees))),
-            "Prune stale",
-          ),
-        ],
+  div(class="tuzi-section", style=["padding-top: 12px", "gap: 8px"], [
+    div(class="tuzi-section-header", [
+      p(class="tuzi-section-title", "Worktrees"),
+      span(
+        class="tuzi-status-text tuzi-section-subtitle",
+        "\{info.worktrees.length()} registered",
       ),
-      @rui.item_group(
-        style=["--rui-item-group-gap: 6px"],
-        Map::from_iter(
-          info.worktrees
-          .iter()
-          .map(worktree => {
-            (
-              worktree.path.to_string(),
-              git_worktree_item(context, worktree, disabled, emit),
-            )
-          }),
-        ),
+      @rui.button(
+        variant=Ghost,
+        size=Sm,
+        disabled~,
+        title="git worktree prune",
+        on_click=emit(GitEvent(GitRun(context.entry.id, PruneWorktrees))),
+        "Prune stale",
       ),
-    ],
-  )
+    ]),
+    @rui.item_group(
+      style=["--rui-item-group-gap: 6px"],
+      Map::from_iter(
+        info.worktrees
+        .iter()
+        .map(worktree => {
+          (
+            worktree.path.to_string(),
+            git_worktree_item(context, worktree, disabled, emit),
+          )
+        }),
+      ),
+    ),
+  ])
 }
 
 ///|
@@ -88,7 +69,6 @@ fn git_worktree_item(
         @rui.button(
           variant=Destructive,
           size=Sm,
-          style=[@presentation.UI_FONT_STYLE],
           disabled=disabled || !worktree.can_remove(),
           title=git_worktree_remove_title(worktree),
           attrs=@html.Attrs::build().aria_label(

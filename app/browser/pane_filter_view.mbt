@@ -8,39 +8,31 @@ fn Model::entry_details_view(model : Model, pane : Pane) -> Html {
   let left = model.panes.0.current.visible_entries.length()
   let right = model.panes.1.current.visible_entries.length()
 
-  div(class="entry-details", style=[], [
-    div(
-      style=[
-        "padding-inline: 0.625em", "display: flex", "align-items: center", "gap: 8px",
-        "color: var(--rui-muted-foreground)", "white-space: nowrap",
-      ],
-      [
-        span(
-          class=if model.active == Left {
-            "tuzi-count is-active"
-          } else {
-            "tuzi-count"
-          },
-          "\{left}",
-        ),
-        span("·"),
-        span(
-          class=if model.active == Right {
-            "tuzi-count is-active"
-          } else {
-            "tuzi-count"
-          },
-          "\{right}",
-        ),
-        span("Items"),
-      ],
-    ),
-    span(
-      class="tuzi-status-text",
-      style=["padding-inline: 0.625em", "flex: 1"],
-      title=info,
-      [span(style=["user-select: none"], "/"), span(info)],
-    ),
+  div(class="entry-details", [
+    div(class="tuzi-entry-counts", [
+      span(
+        class=if model.active == Left {
+          "tuzi-count is-active"
+        } else {
+          "tuzi-count"
+        },
+        "\{left}",
+      ),
+      span("·"),
+      span(
+        class=if model.active == Right {
+          "tuzi-count is-active"
+        } else {
+          "tuzi-count"
+        },
+        "\{right}",
+      ),
+      span("Items"),
+    ]),
+    span(class="tuzi-status-text tuzi-entry-summary", title=info, [
+      span(class="tuzi-entry-separator", "/"),
+      span(info),
+    ]),
   ])
 }
 
@@ -70,8 +62,6 @@ fn pane_filter_view(
       "line-height: inherit",
       "border: 0",
       "background: transparent",
-      "box-shadow: none",
-      "outline: none",
     ],
     id=filter_input_id(idx, view_id),
     value=filter,

@@ -2,7 +2,7 @@
 priv enum TaskMsg {
   TasksSubmitted(
     SubmissionContext,
-    Result[@tuzi.TaskSubmission, RequestFailure]
+    Result[@tuzi.TaskSubmission, RequestFailure],
   )
   TaskOpen(Int32)
   TaskSocket(Int32, @websocket.Event)

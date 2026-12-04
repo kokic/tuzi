@@ -25,7 +25,7 @@ priv enum Dialog {
     directory~ : Path,
     names~ : Array[String],
     input~ : String,
-    level~ : Int32
+    level~ : Int32,
   )
   UnzipInput(source~ : Path, input~ : String)
   NewEntryInput(directory~ : Path, input~ : String)

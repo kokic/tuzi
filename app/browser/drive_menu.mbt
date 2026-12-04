@@ -114,13 +114,7 @@ fn drive_menu_view(
               size=Xs,
               aria_label="Switch storage location",
               title="Switch storage location",
-              style=[
-                @presentation.UI_FONT_STYLE,
-                "min-width: 0",
-                "flex-shrink: 1",
-                "line-height: inherit",
-                "--rui-button-base-fg: var(--rui-muted-foreground)",
-              ],
+              style=breadcrumb_button_style(shrink=true),
               attrs=@html.Attrs::build()
                 .on_contextmenu(event => {
                   event.prevent_default()

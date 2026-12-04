@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..900;1,400..900&display=swap');
 
 html {
-  font-size: 20px;
+  font-size: 125%;
 }
 
 html,
@@ -16,6 +16,9 @@ body {
 }
 
 #tuzi {
+  --tuzi-font-ui: Alegreya, ui-serif, serif;
+  --tuzi-font-content: var(--tuzi-font-ui);
+  --tuzi-font-metadata: var(--tuzi-font-ui);
   --tuzi-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --tuzi-ui-size: 0.875rem;
   --tuzi-content-size: 1rem;
@@ -29,6 +32,12 @@ body {
   --tuzi-entry-line-height: 1.25;
   --rui-item-group-gap: 8px;
   --tuzi-row-height: 35px;
+  --tuzi-divider-color: var(--rui-foreground);
+  --tuzi-scrollbar-thumb: var(--rui-accent);
+  --tuzi-scrollbar-track: var(--rui-background);
+  --tuzi-entry-secondary-foreground: var(--rui-primary);
+  --tuzi-entry-secondary-hover-foreground: oklch(from var(--rui-background) calc(l + var(--rui-tone-direction) * 0.3) c h);
+  --tuzi-emphasis-foreground: var(--rui-foreground);
   font-family: var(--tuzi-font-ui);
   font-size: var(--tuzi-ui-size);
   font-weight: var(--tuzi-weight-ui);
@@ -42,8 +51,6 @@ body {
   --rui-foreground: #17344d;
   --rui-secondary: #f2f2f2;
   --rui-accent: #eaeaea;
-  --tuzi-pane-header-hover-background: #e1e1e1;
-  --tuzi-divider-color: var(--rui-foreground);
 }
 
 #tuzi[data-tuzi-theme="dark"] {
@@ -51,28 +58,6 @@ body {
   --rui-foreground: #cccccc;
   --rui-secondary: #30343a;
   --rui-accent: #363a40;
-  --tuzi-pane-header-hover-background: #3f4349;
-  --tuzi-divider-color: var(--rui-foreground);
-}
-
-#tuzi {
-  --tuzi-marked-background: var(--rui-field-label-checked-bg);
-  --tuzi-selection-background: var(--rui-accent);
-  --tuzi-selection-indicator: var(--rui-ring);
-  --tuzi-scrollbar-thumb: var(--rui-accent);
-  --tuzi-scrollbar-track: var(--rui-background);
-  --tuzi-entry-secondary-foreground: var(--rui-primary);
-  --tuzi-entry-secondary-hover-foreground: oklch(from var(--rui-background) calc(l + var(--rui-tone-direction) * 0.3) c h);
-  --tuzi-emphasis-foreground: var(--rui-foreground);
-  --tuzi-checkbox-background: var(--rui-background);
-  --tuzi-checkbox-border: var(--rui-border);
-  --tuzi-checkbox-hover-background: var(--rui-accent);
-  --tuzi-checkbox-checked-background: var(--rui-primary);
-  --tuzi-checkbox-checked-border: var(--rui-ring);
-  --tuzi-checkbox-checkmark: oklch(from var(--rui-background) calc(l + var(--rui-tone-direction) * 0.55) c h);
-  --tuzi-font-ui: Alegreya, ui-serif, serif;
-  --tuzi-font-content: Alegreya, ui-serif, serif;
-  --tuzi-font-metadata: Alegreya, ui-serif, serif;
 }
 
 #tuzi,
@@ -151,10 +136,6 @@ print {
   font-family: inherit;
 }
 
-#tuzi .entry-row:hover {
-  --tuzi-row-hover: var(--rui-muted);
-}
-
 #tuzi [data-slot="context-menu-content"][popover]:not(:popover-open),
 #tuzi [data-slot="dropdown-menu-content"][popover]:not(:popover-open),
 #tuzi [data-slot="select-content"][popover]:not(:popover-open) {
@@ -164,16 +145,6 @@ print {
 #tuzi-command-dialog::backdrop {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
-}
-
-#tuzi .entry-row input[type="checkbox"] {
-  appearance: none;
-  box-sizing: border-box;
-  display: grid;
-  place-content: center;
-  border: 1px solid var(--tuzi-checkbox-border);
-  border-radius: 0;
-  background: var(--tuzi-checkbox-background);
 }
 
 #tuzi [data-variant="link"] {
@@ -186,6 +157,10 @@ print {
 }
 
 @media (hover: hover) {
+  #tuzi .entry-row:hover {
+    --tuzi-row-hover: var(--rui-muted);
+  }
+
   #tuzi .entry-meta:hover {
     font-weight: var(--tuzi-weight-emphasis);
     --tuzi-entry-meta-hover: var(--tuzi-entry-secondary-hover-foreground);
@@ -197,32 +172,9 @@ print {
     --tuzi-text-action-weight: var(--tuzi-weight-emphasis);
   }
 
-  #tuzi .rui-markdown-anchor:hover,
   #tuzi :is([data-slot="field-description"], [data-slot="empty-description"], [data-slot="item-description"])>a:hover {
     color: var(--rui-foreground);
   }
-
-  #tuzi .entry-row input[type="checkbox"]:not(:checked):hover {
-    background: var(--tuzi-checkbox-hover-background);
-  }
-}
-
-#tuzi .entry-row input[type="checkbox"]:checked {
-  border-color: var(--tuzi-checkbox-checked-border);
-  background: var(--tuzi-checkbox-checked-background);
-}
-
-#tuzi .entry-row input[type="checkbox"]:checked::before {
-  content: "";
-  width: 9px;
-  height: 7px;
-  background: var(--tuzi-checkbox-checkmark);
-  clip-path: polygon(0 45%, 20% 25%, 40% 55%, 80% 0, 100% 20%, 40% 100%);
-}
-
-#tuzi .entry-row input:focus-visible {
-  outline: 2px solid var(--rui-ring);
-  outline-offset: 2px;
 }
 
 #tuzi .tuzi-pane-action-icon {
@@ -275,6 +227,32 @@ print {
   font-size: var(--tuzi-ui-size);
 }
 
+#tuzi .tuzi-toolbar-group {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  overflow: hidden;
+}
+
+#tuzi .tuzi-toolbar-group-start {
+  padding-right: 12px;
+}
+
+#tuzi .tuzi-toolbar-group-end {
+  padding-left: 12px;
+}
+
+#tuzi .tuzi-toolbar-divider {
+  align-self: stretch;
+  background: var(--tuzi-divider-color);
+}
+
+#tuzi .tuzi-toolbar-selection {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 #tuzi .tuzi-count {
   font-weight: var(--tuzi-weight-ui);
   color: var(--rui-muted-foreground);
@@ -313,9 +291,26 @@ print {
   background: var(--tuzi-divider-color);
 }
 
+#tuzi .tuzi-pane-stack {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+#tuzi .tuzi-pane-layer {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  min-width: 0;
+  min-height: 0;
+}
+
+#tuzi .tuzi-pane-layer.is-hidden {
+  content-visibility: hidden;
+}
+
 #tuzi .tuzi-pane {
-  --tuzi-cursor-background: var(--rui-muted);
-  --tuzi-cursor-indicator: var(--rui-border);
   flex: 1;
   min-width: 0;
   display: flex;
@@ -328,16 +323,6 @@ print {
   container-name: file-pane;
 }
 
-#tuzi .tuzi-pane.is-active {
-  --tuzi-cursor-background: var(--tuzi-selection-background);
-  --tuzi-cursor-indicator: var(--tuzi-selection-indicator);
-}
-
-#tuzi .phead.is-active {
-  background: var(--rui-muted);
-  --rui-ghost-hover-bg: var(--tuzi-pane-header-hover-background);
-}
-
 #tuzi .phead {
   flex: none;
   display: flex;
@@ -348,6 +333,38 @@ print {
   box-sizing: border-box;
   min-height: var(--tuzi-row-height);
   background: var(--rui-background);
+}
+
+#tuzi .phead.is-active {
+  background: var(--rui-muted);
+}
+
+#tuzi .phead-controls {
+  justify-content: flex-end;
+  border-bottom: 1px solid var(--tuzi-divider-color);
+}
+
+#tuzi .tuzi-breadcrumb-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+#tuzi .tuzi-pane-content {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+}
+
+#tuzi .tuzi-pane-loading {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
 }
 
 #tuzi .plist {
@@ -385,12 +402,57 @@ print {
   --tuzi-entry-secondary-foreground: var(--tuzi-entry-secondary-hover-foreground);
 }
 
+#tuzi .entry-row.is-selected {
+  --tuzi-entry-name-decoration: underline;
+}
+
+#tuzi .entry-trigger {
+  display: grid;
+  grid-column: 1 / -1;
+  grid-template-columns: subgrid;
+  align-items: baseline;
+  align-content: center;
+  min-width: 0;
+  min-height: var(--tuzi-row-height);
+  padding: 4px 10px;
+  outline: none;
+}
+
 #tuzi .entry-open-area {
   grid-column: 2 / -1;
   display: grid;
   grid-template-columns: subgrid;
   align-items: baseline;
   min-width: 0;
+}
+
+#tuzi .entry-name-cell {
+  grid-column: 1;
+  position: relative;
+  min-width: 0;
+  padding-left: 0;
+  transition: padding-left 160ms ease;
+}
+
+#tuzi .entry-row.is-selected .entry-name-cell {
+  padding-left: 32px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  #tuzi .entry-name-cell {
+    transition: none;
+  }
+}
+
+#tuzi .entry-select-mark {
+  position: absolute;
+  left: 0;
+  width: 32px;
+  text-align: center;
+  color: var(--rui-foreground);
+  pointer-events: none;
+  -webkit-user-select: none;
+  user-select: none;
 }
 
 #tuzi .entry-title {
@@ -405,6 +467,45 @@ print {
   font-weight: var(--tuzi-entry-name-weight, var(--tuzi-weight-ui));
 }
 
+#tuzi .entry-name-text {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration-line: var(--tuzi-entry-name-decoration, none);
+}
+
+#tuzi .entry-link-name {
+  flex: none;
+  max-width: 50cqw;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  text-decoration-line: var(--tuzi-entry-name-decoration, none);
+}
+
+#tuzi .entry-link-target {
+  min-width: 3ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#tuzi .entry-link-arrow {
+  display: inline-flex;
+  flex: none;
+  align-self: center;
+  width: 1em;
+  height: 1em;
+  margin: 0 0.5em;
+}
+
+#tuzi .entry-name-suffix {
+  flex: none;
+}
+
+#tuzi .entry-name-note {
+  margin-left: 0.5em;
+  color: var(--rui-muted-foreground);
+}
+
 #tuzi .entry-meta {
   font-family: var(--tuzi-font-metadata);
   min-width: 0;
@@ -416,6 +517,22 @@ print {
   color: var(--tuzi-entry-meta-hover, var(--tuzi-entry-secondary-foreground));
 }
 
+#tuzi .entry-index {
+  text-align: right;
+  min-width: 2ch;
+  margin: 0 4px;
+}
+
+#tuzi .entry-size {
+  grid-column: 2;
+  text-align: right;
+}
+
+#tuzi .entry-time {
+  grid-column: 3;
+  text-align: right;
+}
+
 #tuzi .entry-details {
   font-family: var(--tuzi-font-metadata);
   flex: 1;
@@ -424,6 +541,68 @@ print {
   display: flex;
   align-items: center;
   overflow: hidden;
+  color: var(--rui-muted-foreground);
+}
+
+#tuzi .tuzi-entry-counts {
+  padding-inline: 0.625em;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--rui-muted-foreground);
+  white-space: nowrap;
+}
+
+#tuzi .tuzi-entry-summary {
+  padding-inline: 0.625em;
+  flex: 1;
+}
+
+#tuzi .tuzi-entry-separator {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+#tuzi .tuzi-dialog-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  min-width: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  scrollbar-gutter: stable;
+  padding-inline: 4px;
+}
+
+#tuzi .tuzi-dialog-hint {
+  margin: 0;
+  width: 100%;
+  color: var(--rui-muted-foreground);
+  font-size: var(--tuzi-secondary-size);
+  line-height: 1.5;
+}
+
+#tuzi .tuzi-section {
+  display: grid;
+  min-width: 0;
+  border-top: 1px solid var(--rui-border);
+}
+
+#tuzi .tuzi-section-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+#tuzi .tuzi-section-title {
+  margin: 0;
+  font-weight: var(--tuzi-weight-emphasis);
+  flex-shrink: 0;
+}
+
+#tuzi .tuzi-section-subtitle {
+  flex: 1;
+  font-size: var(--tuzi-secondary-size);
   color: var(--rui-muted-foreground);
 }
 

@@ -19,12 +19,7 @@ fn[C : @html.IsChildren] badge(
   attrs? : @html.Attrs,
   children : C,
 ) -> Html {
-  @rui.badge(
-    variant~,
-    attrs?,
-    style=[@presentation.UI_FONT_STYLE, "border-radius: 0"],
-    children,
-  )
+  @rui.badge(variant~, attrs?, children)
 }
 
 ///|
@@ -52,7 +47,6 @@ fn text_input_field_view(
     [
       @rui.field_label(for_=id, label),
       @rui.input(
-        style=[@presentation.UI_FONT_STYLE],
         id~,
         value~,
         autofocus~,

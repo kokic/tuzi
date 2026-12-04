@@ -14,11 +14,7 @@ fn git_branch_select(
     title=panel.selected,
     wrapper_style=["flex: 1 1 200px", "width: 100%", "min-width: 0"],
     style=[
-      @presentation.UI_FONT_STYLE,
-      "max-width: 100%",
-      "overflow: hidden",
-      "white-space: nowrap",
-      "text-overflow: ellipsis",
+      "max-width: 100%", "overflow: hidden", "white-space: nowrap", "text-overflow: ellipsis",
     ],
     on_change=emit.map(value => GitEvent(GitSelectBranch(context_id, value))),
     [

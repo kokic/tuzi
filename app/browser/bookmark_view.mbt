@@ -11,7 +11,7 @@ fn bookmarks_dialog(
   modal(
     "Bookmarks",
     emit,
-    size=Wide(tall=false),
+    size=Wide,
     description="Jump to a directory in the \{target} pane.",
     [
       if bookmarks.is_empty() {
@@ -25,7 +25,7 @@ fn bookmarks_dialog(
         )
       } else {
         @rui.scroll_area(
-          style=["height: auto", "max-height: 60vh"],
+          style=["height: auto", "max-height: 60dvh"],
           attrs=@html.Attrs::build().aria_label("Bookmarked directories"),
           @rui.item_group(
             Map::from_iter(
@@ -57,7 +57,6 @@ fn bookmark_item(path : Path, emit : Emit[Msg]) -> Html {
       @rui.button(
         variant=Outline,
         size=Sm,
-        style=[@presentation.UI_FONT_STYLE],
         attrs=@html.Attrs::build().aria_label("Jump to \{path}"),
         on_click=emit(BookmarkEvent(Jump(path))),
         "Jump",
@@ -65,7 +64,6 @@ fn bookmark_item(path : Path, emit : Emit[Msg]) -> Html {
       @rui.button(
         variant=Destructive,
         size=Sm,
-        style=[@presentation.UI_FONT_STYLE],
         attrs=@html.Attrs::build().aria_label("Remove bookmark \{path}"),
         on_click=emit(BookmarkEvent(Remove(path))),
         "Delete",

@@ -144,17 +144,12 @@ fn pane_stack_view(
           (
             id.to_string(),
             div(
+              class=if visible {
+                "tuzi-pane-layer"
+              } else {
+                "tuzi-pane-layer is-hidden"
+              },
               attrs=@html.Attrs::build().inert(!visible),
-              style=[
-                "position: absolute",
-                "inset: 0",
-                "display: flex",
-                "min-width: 0",
-                "min-height: 0",
-                ..if !visible {
-                  ["content-visibility: hidden"]
-                },
-              ],
               content,
             ),
           )
@@ -164,10 +159,6 @@ fn pane_stack_view(
     )
   views.view(views => {
     let children : Map[String, Html] = Map::from_iter(views.iter())
-    div(
-      id="pane-\{idx.index()}",
-      style=["position: relative", "flex: 1", "min-width: 0", "min-height: 0"],
-      children,
-    )
+    div(id="pane-\{idx.index()}", class="tuzi-pane-stack", children)
   })
 }

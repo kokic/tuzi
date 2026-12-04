@@ -34,41 +34,25 @@ fn git_info_content(
   })
   [
     div(
-      style=[
-        "min-width: 0", "margin-top: 16px", "padding-top: 16px", "border-top: 1px solid var(--rui-border)",
-        "display: grid", "gap: 12px",
-      ],
+      class="tuzi-section",
+      style=["margin-top: 16px", "padding-top: 16px", "gap: 12px"],
       [
-        div(
-          style=[
-            "display: flex", "align-items: center", "gap: 12px", "min-width: 0",
-          ],
-          [
-            p(
-              style=[
-                "margin: 0", "font-weight: var(--tuzi-weight-emphasis)", "flex-shrink: 0",
-              ],
-              "Git",
-            ),
-            span(
-              class="tuzi-status-text",
-              style=[
-                "flex: 1", "font-size: var(--tuzi-secondary-size)", "color: var(--rui-muted-foreground)",
-              ],
-              title=current,
-              current,
-            ),
-            @rui.button(
-              variant=Ghost,
-              size=Sm,
-              disabled~,
-              style=[@presentation.UI_FONT_STYLE],
-              title="Reload branch information",
-              on_click=emit(GitEvent(GitRefresh(context.entry.id))),
-              "Refresh",
-            ),
-          ],
-        ),
+        div(class="tuzi-section-header", [
+          p(class="tuzi-section-title", "Git"),
+          span(
+            class="tuzi-status-text tuzi-section-subtitle",
+            title=current,
+            current,
+          ),
+          @rui.button(
+            variant=Ghost,
+            size=Sm,
+            disabled~,
+            title="Reload branch information",
+            on_click=emit(GitEvent(GitRefresh(context.entry.id))),
+            "Refresh",
+          ),
+        ]),
         ..panel.info.map_or([], info => {
           guard info.available else {
             return [

@@ -18,30 +18,17 @@ fn InfoContext::dialog(
     ..context.fields_view(emit, error~),
     ..additional_content,
   ]
-  modal(
-    "Information",
-    emit,
-    size=Wide(tall~),
-    style=[
-      "max-height: calc(100dvh - 32px)", "display: flex", "flex-direction: column",
-      "overflow: hidden",
-    ],
-    [
-      dialog_body(content),
-      if context.link is Some(_) {
-        @rui.dialog_footer(style=["flex-shrink: 0"], [
-          dialog_close_button("Close"),
-          @rui.button(
-            style=[@presentation.UI_FONT_STYLE],
-            on_click=emit(DialogSubmit),
-            "Save",
-          ),
-        ])
-      } else {
-        dialog_close_footer_view()
-      },
-    ],
-  )
+  modal("Information", emit, size=WideScroll(tall~), [
+    dialog_body(content),
+    if context.link is Some(_) {
+      @rui.dialog_footer(style=["flex-shrink: 0"], [
+        dialog_close_button("Close"),
+        @rui.button(on_click=emit(DialogSubmit), "Save"),
+      ])
+    } else {
+      dialog_close_footer_view()
+    },
+  ])
 }
 
 ///|

@@ -52,15 +52,17 @@ fn pane_rows(
           },
         )
         menu.map2(row, (menu, row) => {
+          let row_class = match (row.is_cursor, row.selected) {
+            (true, true) => "entry-row is-cursor is-selected"
+            (true, false) => "entry-row is-cursor"
+            (false, true) => "entry-row is-selected"
+            (false, false) => "entry-row"
+          }
           (
             name,
             li(
               id="pane-\{idx.index()}-view-\{row.view_id}-row-\{row.row}",
-              class=if row.is_cursor {
-                "entry-row is-cursor"
-              } else {
-                "entry-row"
-              },
+              class=row_class,
               menu,
             ),
           )
@@ -88,11 +90,7 @@ fn entry_context_menu(
     emit(PaneEvent(Click(idx, row)))
   })
   let children = [
-    span(
-      class="entry-meta",
-      style=["text-align: right", "min-width: 2ch", "margin: 0 4px"],
-      "\{row + 1}",
-    ),
+    span(class="entry-meta entry-index", "\{row + 1}"),
     div(
       class="entry-open-area",
       attrs=@html.Attrs::build().on_dblclick(_ev => {
@@ -100,23 +98,13 @@ fn entry_context_menu(
       }),
       [
         div(
-          style=[
-            "grid-column: 1",
-            "position: relative",
-            "min-width: 0",
-            "padding-left: \{if selected { "32px" } else { "0px" }}",
-            "transition: padding-left 160ms ease",
-            "--tuzi-entry-name-decoration: \{if selected { "underline" } else { "none" }}",
-          ],
+          class="entry-name-cell",
           [
             ..if selected {
               [
                 span(
+                  class="entry-select-mark",
                   attrs=@html.Attrs::build().aria_hidden("true"),
-                  style=[
-                    "position: absolute", "left: 0", "width: 32px", "text-align: center",
-                    "color: var(--rui-foreground)", "pointer-events: none", "user-select: none",
-                  ],
                   "+",
                 ),
               ]
@@ -132,18 +120,13 @@ fn entry_context_menu(
     ),
   ]
   let id = "pane-\{idx.index()}-view-\{item.view_id}-row-\{row}"
-  let trigger_style = [
-    "display: grid", "grid-column: 1 / -1", "grid-template-columns: subgrid", "align-items: baseline",
-    "align-content: center", "min-width: 0", "min-height: var(--tuzi-row-height)",
-    "padding: 4px 10px", "outline: none",
-  ]
   @rui.context_menu(id=id + "-open", scope => {
     fragment([
       @rui.context_menu_trigger(
         scope,
         tabindex=-1,
+        class="entry-trigger",
         attrs=row_attrs,
-        style=trigger_style,
         children,
       ),
       entry_menu_content(

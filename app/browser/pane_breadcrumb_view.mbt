@@ -1,4 +1,18 @@
 ///|
+fn breadcrumb_button_style(shrink~ : Bool = false) -> Array[String] {
+  [
+    "min-width: 0",
+    if shrink {
+      "flex-shrink: 1"
+    } else {
+      "flex-shrink: 0"
+    },
+    "line-height: inherit",
+    "--rui-button-base-fg: var(--rui-muted-foreground)",
+  ]
+}
+
+///|
 fn breadcrumbs_view(
   path : Path,
   view_id : Int32,
@@ -30,13 +44,7 @@ fn breadcrumbs_view(
             variant=Ghost,
             size=Xs,
             title=part,
-            style=[
-              @presentation.UI_FONT_STYLE,
-              "min-width: 0",
-              "flex-shrink: 0",
-              "line-height: inherit",
-              "--rui-button-base-fg: var(--rui-muted-foreground)",
-            ],
+            style=breadcrumb_button_style(),
             attrs~,
             on_click=emit(PaneEvent(GotoPath(idx, target))),
             span(class="tuzi-status-text", part),
@@ -68,11 +76,7 @@ fn breadcrumbs_view(
     let trail = @rui.breadcrumb(
       aria_label="Directory path",
       style=[
-        @presentation.UI_FONT_STYLE,
-        "min-width: 0",
-        "overflow-x: auto",
-        "scrollbar-width: none",
-        "direction: rtl",
+        "min-width: 0", "overflow-x: auto", "scrollbar-width: none", "direction: rtl",
       ],
       @rui.breadcrumb_list(
         style=[
@@ -83,7 +87,7 @@ fn breadcrumbs_view(
       ),
     )
     // A new path gets a fresh scroll origin without resetting on menu updates.
-    div(style=["flex: 1", "min-width: 0"], Map([(path.to_string(), trail)]))
+    div(class="tuzi-breadcrumb-wrap", Map([(path.to_string(), trail)]))
   })
 }
 

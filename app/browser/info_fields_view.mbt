@@ -15,13 +15,8 @@ fn InfoContext::fields_view(
           @rui.button(
             variant=Link,
             style=[
-              @presentation.UI_FONT_STYLE,
-              "height: auto",
-              "max-width: 100%",
-              "padding: 0",
-              "white-space: normal",
-              "text-align: start",
-              "font-weight: inherit",
+              "height: auto", "max-width: 100%", "padding: 0", "white-space: normal",
+              "text-align: start", "font-weight: inherit",
             ],
             title="Click to copy path",
             attrs=@html.Attrs::build().aria_label("Copy path: \{path}"),
@@ -160,7 +155,6 @@ fn info_input_row(
       invalid~,
       [
         @rui.input_group(
-          style=[@presentation.UI_FONT_STYLE],
           invalid~,
           [
             @rui.input_group_input(

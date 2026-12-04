@@ -10,7 +10,7 @@ fn activity_dialog(jobs : Val[TaskState], emit : Emit[Msg]) -> Val[Html] {
       task.map(task => (key, activity_item_view(task, emit)))
     })
   rows.view(rows => {
-    modal("Activity", emit, size=Wide(tall=true), [
+    modal("Activity", emit, size=WideScroll(tall=true), [
       dialog_body([
         if rows.is_empty() {
           @rui.empty(@rui.empty_header(@rui.empty_title("No tasks yet.")))
@@ -37,7 +37,6 @@ fn activity_item_view(task : Task, emit : Emit[Msg]) -> Html {
         @rui.button(
           variant=Outline,
           size=Sm,
-          style=[@presentation.UI_FONT_STYLE],
           attrs=@html.Attrs::build().aria_label(
             "View details for task #\{task.id}",
           ),
