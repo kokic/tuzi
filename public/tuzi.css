@@ -136,12 +136,6 @@ print {
   font-family: inherit;
 }
 
-#tuzi [data-slot="context-menu-content"][popover]:not(:popover-open),
-#tuzi [data-slot="dropdown-menu-content"][popover]:not(:popover-open),
-#tuzi [data-slot="select-content"][popover]:not(:popover-open) {
-  display: none !important;
-}
-
 #tuzi-command-dialog::backdrop {
   -webkit-backdrop-filter: none;
   backdrop-filter: none;
