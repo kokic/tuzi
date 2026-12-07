@@ -4,11 +4,11 @@ version = "0.4.2"
 
 import {
   "moonbit-community/rabbita@0.18.0",
-  "moonbitlang/moonback@0.8.11",
+  "moonbitlang/moonback@0.9.0",
   "moonbitlang/x@0.5.10",
-  "moonbit-community/cmark@0.4.18",
+  "moonbit-community/cmark@0.4.19",
   "kokic/uniform-path@0.1.6",
-  "kokic/katex-parser@0.7.4",
+  "kokic/katex-parser@0.7.5",
 }
 
 readme = "README.md"
