@@ -11,8 +11,14 @@ pub fn GitBranch::is_remote(self : GitBranch) -> Bool {
 }
 
 ///|
+/// Returns the branch name of a local reference such as `refs/heads/main`.
+pub fn local_branch_name(reference : String) -> String? {
+  reference.strip_prefix("refs/heads/").map(name => name.to_owned())
+}
+
+///|
 pub fn GitBranch::local_name(self : GitBranch) -> String? {
-  self.reference.strip_prefix("refs/heads/").map(name => name.to_owned())
+  local_branch_name(self.reference)
 }
 
 ///|
@@ -55,8 +61,7 @@ pub fn GitWorktree::label(self : GitWorktree) -> String {
 
 ///|
 pub fn GitWorktree::branch_name(self : GitWorktree) -> String? {
-  guard self.branch is Some(branch) else { return None }
-  branch.strip_prefix("refs/heads/").map(name => name.to_owned())
+  self.branch.bind(local_branch_name)
 }
 
 ///|
