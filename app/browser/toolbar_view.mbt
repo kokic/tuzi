@@ -7,7 +7,13 @@ fn Model::toolbar_view(model : Model, emit : Emit[Msg]) -> Html {
       [
         @rui.button(variant=Ghost, size=Sm, on_click=emit(HelpOpen), "Help"),
         ..if sel > 0 {
-          [span(class="tuzi-toolbar-selection", "\{sel} selected")]
+          [
+            @rui.badge(
+              variant=Secondary,
+              class="tuzi-toolbar-selection",
+              "\{sel} selected",
+            ),
+          ]
         },
         @rui.button(
           variant=Ghost,
@@ -18,11 +24,6 @@ fn Model::toolbar_view(model : Model, emit : Emit[Msg]) -> Html {
         model.status_view(emit),
       ],
     ),
-    div(
-      class="tuzi-toolbar-divider",
-      attrs=@html.Attrs::build().aria_hidden("true"),
-      @html.nothing,
-    ),
     div(class="tuzi-toolbar-group tuzi-toolbar-group-end", [
       model.entry_details_view(model.pane_at(model.active)),
       @rui.button(
@@ -31,12 +32,32 @@ fn Model::toolbar_view(model : Model, emit : Emit[Msg]) -> Html {
         title="Toggle light / dark theme",
         on_click=emit(ThemeToggle),
         match model.theme {
-          Light => "Light"
-          Dark => "Dark"
+          Light => [sun_icon(), span("Light")]
+          Dark => [moon_icon(), span("Dark")]
         },
       ),
     ]),
   ])
+}
+
+///|
+fn sun_icon() -> Html {
+  @rui.ui_icon(
+    "M8 1.5v1.5M8 13v1.5M1.5 8H3M13 8h1.5M3.4 3.4l1.1 1.1M11.5 11.5l1.1 1.1M12.6 3.4l-1.1 1.1M4.5 11.5l-1.1 1.1M11 8a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z",
+    view_box="0 0 16 16",
+    size="0.875rem",
+    stroke_width=1,
+  )
+}
+
+///|
+fn moon_icon() -> Html {
+  @rui.ui_icon(
+    "M13.5 9.2A5.5 5.5 0 0 1 6.8 2.5a5.5 5.5 0 1 0 6.7 6.7Z",
+    view_box="0 0 16 16",
+    size="0.875rem",
+    stroke_width=1,
+  )
 }
 
 ///|
@@ -63,7 +84,7 @@ fn Model::status_view(model : Model, emit : Emit[Msg]) -> Html {
       @rui.button(
         variant=Ghost,
         size=Sm,
-        style=["min-width: 0", "width: 100%", "justify-content: flex-start"],
+        style=["min-width: 0", "max-width: 100%", "justify-content: flex-start"],
         title="View activity history",
         on_click=emit(ActivityOpen),
         [

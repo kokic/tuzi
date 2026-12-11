@@ -1,5 +1,3 @@
-/* RUI 0.5.4 writes its theme and component recipes inline. Use its tokens
-   wherever possible; the slot rules below replace literals in those recipes. */
 #tuzi {
   box-sizing: border-box;
   background: var(--rui-background);

@@ -48,7 +48,7 @@ let extension_colors : Map[String, String] = Map::from_iter(
 let builtin_entry_colors : EntryColorRegistry = {
   folder: "#dcb67a",
   marker_colors: folder_colors,
-  dot_folder: "#d4c5b188",
+  dot_folder: "var(--tuzi-dot-folder-foreground)",
   exact_folder: { ".git": "#f14e3288" },
   unknown_file: "#888888",
   filenames: {
