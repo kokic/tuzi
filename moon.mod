@@ -6,7 +6,7 @@ import {
   "moonbit-community/rabbita@0.18.0",
   "moonbit-community/rui@0.5.4",
   "moonbitlang/moonback@0.9.0",
-  "kokic/uniform-path@0.1.6",
+  "kokic/uniform-path@0.2.0",
   "kokic/katex-parser@0.7.5",
 }
 
