@@ -1,4 +1,3 @@
 import {
-  "moonbitlang/x/path/posix",
   "kokic/uniform-path" @path,
 }

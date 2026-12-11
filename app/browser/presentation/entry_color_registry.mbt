@@ -29,22 +29,10 @@ fn EntryColorRegistry::for_entry(
   if self.filenames.get(name) is Some(content) {
     return content
   }
-  let raw_extension = @posix.Path(name).extname().to_owned()
-
-  if raw_extension == "" {
-    let key = name.strip_prefix(".").map_or(name, suffix => suffix.to_owned())
-    if self.extensions.get(key) is Some(content) {
-      return content
-    }
-  }
-
-  let extension = raw_extension
+  let key = @tuzi.file_type_suffix(name)
     .strip_prefix(".")
-    .map_or("", suffix => suffix.to_owned())
-  if self.extensions.get(extension) is Some(content) {
-    return content
-  }
-  self.unknown_file
+    .map_or(name, suffix => suffix.to_owned())
+  self.extensions.get(key).unwrap_or(self.unknown_file)
 }
 
 ///|
