@@ -2,7 +2,7 @@
 #cfg(not(platform="windows"))
 fn decode_mount_path(data : BytesView) -> String? {
   Some(@utf8.decode(data)) catch {
-    @utf8.Malformed(_) => None
+    _ => None
   }
 }
 

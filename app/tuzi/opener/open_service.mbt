@@ -93,7 +93,7 @@ pub async fn OpenService::open(
   let native = request.path.to_native()
   let native = {
     guard !@path.Path(native).is_absolute() else { native }
-    @path.Path(native).resolve().to_string()
+    @path.Path(native).resolve() |> @path.Path::to_string()
   }
   let path = @fsops.path_from_native(native)
   let is_dir = match @async_fs.kind(native) {

@@ -48,7 +48,7 @@ async fn main {
 }
 
 ///|
-fn static_resources() -> @moonback.Middleware {
+fn static_resources() -> @moonback.Middleware raise @path.ResolveError {
   let assets = warren_assets()
   if assets.is_empty() {
     let root = {
@@ -110,7 +110,7 @@ fn server_port(
 fn parse_server_config(
   cmd : @argparse.Matches,
   openers : @shared.OpenRegistry,
-) -> @shared.ServerConfig {
+) -> @shared.ServerConfig raise @path.ResolveError {
   let (path, startup) : (@path.Path, @shared.StartupMode) = match cmd.values {
     { "path": [path], .. } => (Path(path), OpenDirectory)
     _ => (Path("."), RestoreHistory)

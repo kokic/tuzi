@@ -6,7 +6,7 @@ import {
   "moonbitlang/core/async/process",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/json",
-  "moonbitlang/x/path",
+  "moonbitlang/core/path",
 }
 
 // JSON is only used on Windows; UTF-8 decoding is only used on Unix.
