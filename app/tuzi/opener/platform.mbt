@@ -11,22 +11,17 @@ priv enum SystemOpenKind {
 }
 
 ///|
-#cfg(platform="windows")
-fn system_open_command(kind : SystemOpenKind) -> OpenCommand {
-  match kind {
-    Url =>
-      {
-        program: "cmd",
-        arguments: [Literal("/c"), Literal("start"), Literal(""), Target],
-      }
-    File | Directory => { program: "explorer.exe", arguments: [Target], }
-  }
-}
-
-///|
-#cfg(not(platform="windows"))
 fn system_open_command(kind : SystemOpenKind) -> OpenCommand {
   match @async.platform {
+    Windows =>
+      match kind {
+        Url =>
+          {
+            program: "cmd",
+            arguments: [Literal("/c"), Literal("start"), Literal(""), Target],
+          }
+        File | Directory => { program: "explorer.exe", arguments: [Target], }
+      }
     MacOS =>
       {
         program: match kind {
@@ -36,6 +31,6 @@ fn system_open_command(kind : SystemOpenKind) -> OpenCommand {
         arguments: [Target],
       }
     Linux => { program: "xdg-open", arguments: [Target], }
-    _ => panic()
+    @async_types.Platform::.. => panic()
   }
 }

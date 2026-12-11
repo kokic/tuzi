@@ -5,6 +5,7 @@ import {
   "moonbitlang/core/async/fs" @async_fs,
   "moonbitlang/core/async/os_error",
   "moonbitlang/core/async/process",
+  "moonbitlang/core/async/types" @async_types,
   "moonbitlang/core/path",
 }
 

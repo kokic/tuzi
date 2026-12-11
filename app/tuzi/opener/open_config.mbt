@@ -79,31 +79,26 @@ fn configured_openers() -> Map[String, OpenDefinition] {
 }
 
 ///|
-#cfg(platform="windows")
-fn vscode_command() -> OpenCommand {
-  {
-    program: "cmd",
-    arguments: [
-      Literal("/d"),
-      Literal("/c"),
-      Literal("code"),
-      Literal("--"),
-      Target,
-    ],
-  }
-}
-
-///|
-#cfg(not(platform="windows"))
 fn vscode_command() -> OpenCommand {
   match @async.platform {
+    Windows =>
+      {
+        program: "cmd",
+        arguments: [
+          Literal("/d"),
+          Literal("/c"),
+          Literal("code"),
+          Literal("--"),
+          Target,
+        ],
+      }
     MacOS =>
       {
         program: "/usr/bin/open",
         arguments: [Literal("-a"), Literal("Visual Studio Code"), Target],
       }
     Linux => { program: "code", arguments: [Literal("--"), Target], }
-    _ => panic()
+    @async_types.Platform::.. => panic()
   }
 }
 
