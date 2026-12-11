@@ -22,10 +22,30 @@ fn PaneSide::index(self : PaneSide) -> Int32 {
 }
 
 ///|
-fn Model::pane_at(model : Model, idx : PaneSide) -> Pane {
+fn Model::stack_at(model : Model, idx : PaneSide) -> PaneStack {
   match idx {
-    Left => model.panes.0.current
-    Right => model.panes.1.current
+    Left => model.panes.0
+    Right => model.panes.1
+  }
+}
+
+///|
+fn Model::pane_at(model : Model, idx : PaneSide) -> Pane {
+  model.stack_at(idx).current
+}
+
+///|
+fn Model::map_stack(
+  model : Model,
+  idx : PaneSide,
+  update : (PaneStack) -> PaneStack,
+) -> Model {
+  {
+    ..model,
+    panes: match idx {
+      Left => (update(model.panes.0), model.panes.1)
+      Right => (model.panes.0, update(model.panes.1))
+    },
   }
 }
 

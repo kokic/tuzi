@@ -41,7 +41,7 @@ async fn main {
     defer app.close()
     let listener = @moonback.listen(reuse_addr=true, host~, port~)
     if !headless {
-      launch_browser(listener.addr.to_string(), port)
+      launch_browser(listener.local_addr().to_string(), port)
     }
     app.serve(listener)
   })

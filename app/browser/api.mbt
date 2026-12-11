@@ -37,6 +37,20 @@ fn request_directory_listing(
 }
 
 ///|
+/// Fetches the raw contents of a file through `/api/file`.
+async fn fetch_file_text(path : Path) -> Result[String, String] noraise {
+  try {
+    let (response, data) = @http.get(@dom.window().origin() + path.file_url())
+    guard response.code is (200..<300) else {
+      return Err("HTTP \{response.code} \{response.reason}")
+    }
+    Ok(data.text())
+  } catch {
+    error => Err(error.to_string())
+  }
+}
+
+///|
 fn[T : FromJson] request_api(
   path : String,
   receive : Emit[Result[T, RequestFailure]],

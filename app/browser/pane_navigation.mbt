@@ -22,15 +22,21 @@ fn Model::open_entry_at_row(
 }
 
 ///|
+fn encode_uri_component(value : String) -> String {
+  @js.globalThis.apply_with_string("encodeURIComponent", [value])
+}
+
+///|
 fn Path::file_url(path : Path) -> String {
-  let name : String = @js.globalThis.apply_with_string("encodeURIComponent", [
-    path.basename(),
-  ])
-  let encoded_path : String = @js.globalThis.apply_with_string(
-    "encodeURIComponent",
-    [path.to_string()],
-  )
+  let name = encode_uri_component(path.basename())
+  let encoded_path = encode_uri_component(path.to_string())
   "/api/file/\{name}?path=\{encoded_path}"
+}
+
+///|
+fn Path::image_url(path : Path) -> String {
+  let encoded_path = encode_uri_component(path.to_string())
+  "/api/image?path=\{encoded_path}"
 }
 
 ///|
@@ -57,10 +63,7 @@ fn Model::update_panes(
       let model = model.receive_listing(targets, result)
       guard result is Ok(entries) else { return (model, @rabbita.none) }
       let targets = targets.filter(target => {
-        let stack = match target.pane {
-          Left => model.panes.0
-          Right => model.panes.1
-        }
+        let stack = model.stack_at(target.pane)
         let matches = (pane : Pane) => {
           pane.id == target.view_id && pane.request_id == target.request_id
         }
@@ -135,17 +138,9 @@ fn Model::navigate_to_directory(
   path : Path,
   activate~ : Bool = true,
 ) -> (Model, Cmd) {
-  let updated = {
-    ..model,
-    active: if activate {
-      idx
-    } else {
-      model.active
-    },
-    panes: match idx {
-      Left => (model.panes.0.navigate(path), model.panes.1)
-      Right => (model.panes.0, model.panes.1.navigate(path))
-    },
-  }
+  let updated = { ..model, active: if activate { idx } else { model.active }, }.map_stack(
+    idx,
+    stack => stack.navigate(path),
+  )
   (updated, @rabbita.none)
 }

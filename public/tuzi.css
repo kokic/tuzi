@@ -72,64 +72,32 @@ body {
 }
 
 #tuzi .rui-markdown {
+  --rui-markdown-size: var(--tuzi-content-size);
   font-family: var(--tuzi-font-ui);
-  font-size: calc(var(--tuzi-content-size) * 1.125);
-}
-
-@media (min-width: 48rem),
-print {
-  #tuzi .rui-markdown {
-    font-size: var(--tuzi-content-size);
-  }
-}
-
-#tuzi .rui-markdown h1 {
-  font-size: 1.75em;
-}
-
-#tuzi .rui-markdown h2 {
-  font-size: 1.25em;
-}
-
-#tuzi .rui-markdown h3 {
-  font-size: 1.125em;
-}
-
-#tuzi .rui-markdown h4 {
-  font-size: 1em;
-}
-
-#tuzi .rui-markdown h5 {
-  font-size: 0.875em;
-}
-
-#tuzi .rui-markdown h6 {
-  font-size: 0.8125em;
 }
 
 #tuzi .rui-markdown code {
   font-family: var(--tuzi-font-content);
-  font-size: 0.85em;
 }
 
-#tuzi .rui-markdown pre {
-  font-size: 0.875em;
+#tuzi .rui-markdown :where(h1, h2, h3, h4, strong) {
+  font-weight: var(--tuzi-weight-emphasis);
 }
 
-#tuzi .rui-markdown pre code {
-  font-size: inherit;
+#tuzi .rui-markdown :where(h5, h6, a, th, pre code) {
+  font-weight: var(--tuzi-weight-ui);
 }
 
-#tuzi .rui-markdown table {
-  font-size: 1em;
+#tuzi .rui-markdown :where(h1, h2, h3, h4, h5, h6) a {
+  font-weight: inherit;
 }
 
-#tuzi .rui-markdown .rui-markdown-footnotes {
-  font-size: 0.875em;
+#tuzi .rui-markdown :where(:focus-visible, code, pre, .rui-markdown-code, .rui-markdown-copy, .rui-markdown-copy > span) {
+  border-radius: 0;
 }
 
-#tuzi .rui-markdown :where(h1, h2, h3, h4) code {
-  font-size: 0.9em;
+#tuzi .rui-markdown p:has(> img:only-child, > a:only-child > img:only-child) {
+  text-align: center;
 }
 
 #tuzi pre>code {
@@ -598,17 +566,6 @@ print {
   flex: 1;
   font-size: var(--tuzi-secondary-size);
   color: var(--rui-muted-foreground);
-}
-
-#tuzi :is([data-slot="context-menu-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
-  font-family: var(--tuzi-font-ui);
-  box-shadow: none;
-  border-color: var(--rui-border);
-}
-
-#tuzi [data-slot="dialog-footer"] {
-  background: transparent;
-  border-radius: 0;
 }
 
 #tuzi .task-output {

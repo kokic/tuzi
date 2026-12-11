@@ -7,12 +7,7 @@ fn pane_stack_view(
   openers : @tuzi.OpenRegistry?,
   supports_drives : Bool,
 ) -> Val[Html] {
-  let stack = model.map(model => {
-    match idx {
-      Left => model.panes.0
-      Right => model.panes.1
-    }
-  })
+  let stack = model.map(model => model.stack_at(idx))
   let visible_id = stack.map(stack => stack.current.id)
   let filter = model.map(model => model.entry_filter(idx))
   let sort = stack.map(stack => stack.sort)
@@ -31,46 +26,24 @@ fn pane_stack_view(
     .assoc_by(
       (id, pane) => {
         let rows = pane_rows(pane, other_path, idx, emit, appearance, openers)
-        let history_menu = history.switch_by(
-          history => {
-            let (current_id, path, paths) = history
-            guard current_id == id else { return Val::constant(@html.nothing) }
-            pane_history_menu_view(
-              "pane-\{idx.index()}-view-\{id}-history",
-              path,
-              paths,
-              idx,
-              emit,
-            )
-          },
-          by=history => {
-            if history.0 == id {
-              ToJson::to_json((history.1, history.2)).stringify()
-            } else {
-              ""
-            }
-          },
-        )
-        let bookmark_menu = bookmarks.switch_by(
-          bookmarks => {
-            let (current_id, path, paths) = bookmarks
-            guard current_id == id else { return Val::constant(@html.nothing) }
-            pane_bookmark_menu_view(
-              "pane-\{idx.index()}-view-\{id}-bookmarks",
-              path,
-              paths,
-              idx,
-              emit,
-            )
-          },
-          by=bookmarks => {
-            if bookmarks.0 == id {
-              ToJson::to_json((bookmarks.1, bookmarks.2)).stringify()
-            } else {
-              ""
-            }
-          },
-        )
+        let history_menu = pane_menu_switch(history, id, (path, paths) => {
+          pane_history_menu_view(
+            "pane-\{idx.index()}-view-\{id}-history",
+            path,
+            paths,
+            idx,
+            emit,
+          )
+        })
+        let bookmark_menu = pane_menu_switch(bookmarks, id, (path, paths) => {
+          pane_bookmark_menu_view(
+            "pane-\{idx.index()}-view-\{id}-bookmarks",
+            path,
+            paths,
+            idx,
+            emit,
+          )
+        })
         let drive_menu = pane
           .map(pane => pane.path)
           .switch_by(
@@ -161,4 +134,26 @@ fn pane_stack_view(
     let children : Map[String, Html] = Map::from_iter(views.iter())
     div(id="pane-\{idx.index()}", class="tuzi-pane-stack", children)
   })
+}
+
+///|
+fn[T : Eq + ToJson] pane_menu_switch(
+  state : Val[(Int32, Path, T)],
+  id : Int32,
+  render : (Path, T) -> Val[Html],
+) -> Val[Html] {
+  state.switch_by(
+    menu => {
+      let (current_id, path, paths) = menu
+      guard current_id == id else { return Val::constant(@html.nothing) }
+      render(path, paths)
+    },
+    by=menu => {
+      if menu.0 == id {
+        ToJson::to_json((menu.1, menu.2)).stringify()
+      } else {
+        ""
+      }
+    },
+  )
 }

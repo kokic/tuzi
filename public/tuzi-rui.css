@@ -1,0 +1,107 @@
+/* RUI 0.5.4 writes its theme and component recipes inline. Use its tokens
+   wherever possible; the slot rules below replace literals in those recipes. */
+#tuzi {
+  box-sizing: border-box;
+  background: var(--rui-background);
+  color: var(--rui-foreground);
+  --rui-tone-direction: -1;
+  --rui-card: var(--rui-background);
+  --rui-card-foreground: var(--rui-foreground);
+  --rui-popover: var(--rui-background);
+  --rui-popover-foreground: var(--rui-foreground);
+  --rui-primary: oklch(from var(--rui-background) calc(l + var(--rui-tone-direction) * 0.1) c h);
+  --rui-primary-foreground: var(--rui-foreground);
+  --rui-secondary-foreground: var(--rui-foreground);
+  --rui-accent-foreground: var(--rui-foreground);
+  --rui-muted: var(--rui-secondary);
+  --rui-muted-foreground: color-mix(in oklab, var(--rui-foreground) 78%, var(--rui-background));
+  --rui-border: var(--rui-foreground);
+  --rui-input: var(--rui-border);
+  --rui-input-background: transparent;
+  --rui-outline-background: var(--rui-background);
+  --rui-outline-border: var(--rui-border);
+  --rui-outline-hover-bg: var(--rui-accent);
+  --rui-ghost-hover-bg: var(--rui-accent);
+  --rui-select-hover-bg: var(--rui-accent);
+  --rui-tabs-active-bg: var(--rui-background);
+  --rui-tabs-active-border: transparent;
+  --rui-field-label-checked-bg: oklch(from var(--rui-background) calc(l + var(--rui-tone-direction) * 0.065) c h);
+  --rui-ring: var(--rui-border);
+  --rui-radius: 0px;
+  --rui-control-radius: 0px;
+  --rui-toast-radius: 0px;
+}
+
+#tuzi[data-tuzi-theme="dark"] {
+  --rui-tone-direction: 1;
+}
+
+#tuzi :is([data-slot="input"], [data-slot="textarea"], [data-slot="input-group-control"]) {
+  --rui-control-font-size: 1em;
+}
+
+/* These surfaces use fixed or additive radii, independent of --rui-radius. */
+#tuzi :is([data-slot="badge"], [data-slot="checkbox"], [data-slot="dialog"],
+    [data-slot="dialog-footer"], [data-slot="command"], [data-slot="command-dialog"],
+    [data-slot="empty"], [data-slot="progress-track"], [data-slot="scroll-area-thumb"]) {
+  border-radius: 0 !important;
+}
+
+#tuzi :is([data-slot="context-menu-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"]) {
+  font-family: var(--tuzi-font-ui);
+  box-shadow: none !important;
+  border-color: var(--rui-border) !important;
+}
+
+/* An inline display:flex otherwise overrides native popover hiding. */
+#tuzi :is([data-slot="context-menu-content"], [data-slot="dropdown-menu-content"], [data-slot="select-content"])[popover]:not(:popover-open) {
+  display: none !important;
+}
+
+#tuzi [data-slot="dialog-footer"] {
+  background: transparent !important;
+}
+
+#tuzi :is([data-slot="button"], [data-slot="dropdown-menu-trigger"], [data-slot="toast-action"],
+    [data-slot="toast-close"], [data-slot="dialog-close"], [data-slot="message-scroller-button"],
+    [data-slot="command-input"], [data-slot="native-select"], [data-slot="select-trigger"],
+    [data-slot="select-item"], [data-slot="tabs-trigger"]) {
+  font-size: inherit !important;
+}
+
+/* Link buttons in the info table explicitly inherit the cell's weight. */
+#tuzi :is([data-slot="button"]:not([data-variant="link"]), [data-slot="dropdown-menu-trigger"],
+    [data-slot="toast-action"], [data-slot="toast-close"], [data-slot="dialog-close"], [data-slot="message-scroller-button"]) {
+  font-weight: var(--tuzi-text-action-weight, var(--tuzi-weight-ui)) !important;
+}
+
+#tuzi :is([data-slot="alert-title"], [data-slot="badge"], [data-slot="command-group-heading"],
+    [data-slot="dialog-title"], [data-slot="dropdown-menu-label"], [data-slot="empty-title"],
+    [data-slot="field-label"], [data-slot="field-description"], [data-slot="field-error"],
+    [data-slot="input-group-addon"], [data-slot="item-title"], [data-slot="item-description"],
+    [data-slot="kbd"], [data-slot="progress-label"], [data-slot="table-footer"],
+    [data-slot="table-head"], [data-slot="tabs-trigger"], [data-slot="toast-title"]) {
+  font-weight: var(--tuzi-weight-ui) !important;
+}
+
+#tuzi :is([data-slot="alert-description"], [data-slot="command-empty"], [data-slot="dialog-description"],
+    [data-slot="empty-description"], [data-slot="field-description"], [data-slot="field-error"],
+    [data-slot="item-description"], [data-slot="progress-value"], [data-slot="table-caption"], [data-slot="toast-description"]) {
+  font-size: var(--tuzi-secondary-size) !important;
+}
+
+#tuzi :is([data-slot="empty-title"], [data-slot="dialog-title"]) {
+  font-size: var(--tuzi-content-size) !important;
+}
+
+#tuzi :is([data-slot="badge"], [data-slot="command-group-heading"], [data-slot="dropdown-menu-label"],
+    [data-slot="context-menu-shortcut"], [data-slot="kbd"]) {
+  font-size: var(--tuzi-caption-size) !important;
+}
+
+#tuzi :is([data-slot="alert"], [data-slot="breadcrumb-list"], [data-slot="command-item"],
+    [data-slot="context-menu-content"], [data-slot="dropdown-menu-content"], [data-slot="empty-content"],
+    [data-slot="field-label"], [data-slot="input-group-addon"], [data-slot="item"], [data-slot="item-title"],
+    [data-slot="progress-label"], [data-slot="table"], [data-slot="tabs-content"], [data-slot="toast-title"]) {
+  font-size: var(--tuzi-ui-size) !important;
+}

@@ -15,12 +15,8 @@ pub fn validate_entry_name(name : String) -> Unit raise FileError {
 
 ///|
 async fn validate_transfer(from : Path, to : Path) -> Unit {
-  let source = path_from_native(@async_fs.realpath(from.dirname().to_native())).join(
-    Path("./\{from.basename()}"),
-  )
-  let destination = path_from_native(
-    @async_fs.realpath(to.dirname().to_native()),
-  ).join(Path("./\{to.basename()}"))
+  let source = canonical_entry_path(from)
+  let destination = canonical_entry_path(to)
   let source_key = filesystem_path_key(source)
   for ancestor = destination {
     guard filesystem_path_key(ancestor) != source_key else {

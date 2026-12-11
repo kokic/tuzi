@@ -1,11 +1,7 @@
 ///|
 fn read_browser_theme() -> Theme? raise {
-  let value : @js.Value = @js.Error_::wrap(() => {
-    let storage : @js.Value = @js.globalThis.get_with_string("localStorage")
-    storage.apply_with_string("getItem", [ThemeStorageKey])
-  })
-  guard value.is_string() else { return None }
-  match value.to_string() {
+  guard read_local_storage(ThemeStorageKey) is Some(value) else { return None }
+  match value {
     "light" => Some(Light)
     "dark" => Some(Dark)
     _ => None
@@ -14,16 +10,5 @@ fn read_browser_theme() -> Theme? raise {
 
 ///|
 fn save_browser_theme(theme : Theme) -> Cmd {
-  let value = theme.to_string()
-  @rabbita.effect(() => {
-    @js.Error_::wrap(
-      () => {
-        let storage : @js.Value = @js.globalThis.get_with_string("localStorage")
-        storage.apply_with_string("setItem", [ThemeStorageKey, value])
-      },
-      map_ok=_ => (),
-    ) catch {
-      _ => ()
-    }
-  })
+  save_local_storage(ThemeStorageKey, theme.to_string())
 }

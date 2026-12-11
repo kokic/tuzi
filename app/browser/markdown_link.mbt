@@ -38,31 +38,43 @@ fn MarkdownContext::local_link(
 fn MarkdownContext::resolve_link(
   context : MarkdownContext,
   destination : String,
+  links : Map[String, MarkdownLink],
 ) -> String {
-  guard !destination.has_prefix("#") else { return destination }
+  // Leave non-local destinations untouched for RUI's URL safety check.
   guard context.local_link(destination) is Some(link) else {
     return destination
   }
-  link.path.file_url() +
-  link.query +
-  link.fragment.map_or("", fragment => "#" + fragment)
+  let href = if destination.has_prefix("#") {
+    destination
+  } else {
+    link.path.file_url() +
+    link.query +
+    link.fragment.map_or("", fragment => "#" + fragment)
+  }
+  links[href] = link
+  href
 }
 
 ///|
-fn MarkdownContext::link_attributes(
+fn MarkdownContext::preview_attributes(
   context : MarkdownContext,
-  destination : String,
+  links : Map[String, MarkdownLink],
   emit : Emit[Msg],
 ) -> @html.Attrs {
-  let attributes = @html.Attrs::build()
-  guard context.local_link(destination) is Some(link) else { return attributes }
-  attributes.on_click(event => {
+  @html.Attrs::build().on_click(event => {
     guard event.get_button() == 0 &&
       !event.get_ctrl_key() &&
       !event.get_meta_key() &&
       !event.get_shift_key() &&
       !event.get_alt_key() &&
       !event.get_default_prevented() else {
+      return @rabbita.none
+    }
+    guard event.target().to_element() is Some(target) &&
+      target.closest("a[href]") is Some(anchor) &&
+      !(anchor.get_attribute("role") is Some("doc-noteref" | "doc-backlink")) &&
+      anchor.get_attribute("href") is Some(href) &&
+      links.get(href) is Some(link) else {
       return @rabbita.none
     }
     event.prevent_default()

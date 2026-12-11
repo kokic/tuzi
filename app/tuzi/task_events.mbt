@@ -9,9 +9,12 @@ async fn task_events(
   defer queue.close()
   let id = tasks.subscribe(queue)
   defer tasks.unsubscribe(id)
-  @async.with_timeout(30_000, () => {
-    conn.send_text(ToJson::to_json(tasks.snapshot()).stringify())
-  })
+  let send_snapshot = async fn() {
+    @async.with_timeout(30_000, () => {
+      conn.send_text(ToJson::to_json(tasks.snapshot()).stringify())
+    })
+  }
+  send_snapshot()
   @async.with_task_group(root => {
     root.spawn_bg(() => {
       while true {
@@ -23,9 +26,7 @@ async fn task_events(
         @async.TimeoutError => ()
         error => raise error
       }
-      @async.with_timeout(30_000, () => {
-        conn.send_text(ToJson::to_json(tasks.snapshot()).stringify())
-      })
+      send_snapshot()
     }
   })
 }

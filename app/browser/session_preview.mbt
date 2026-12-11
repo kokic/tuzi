@@ -27,17 +27,7 @@ fn Model::open_session_preview(
       dialog_error: "",
     },
     @rabbita.perform(result => emit(SessionPreviewLoaded(id, result)), () => {
-      try {
-        let (response, data) = @http.get(
-          @dom.window().origin() + path.file_url(),
-        )
-        guard response.code is (200..<300) else {
-          return Err("HTTP \{response.code} \{response.reason}")
-        }
-        @session.parse(data.text())
-      } catch {
-        error => Err(error.to_string())
-      }
+      fetch_file_text(path).bind(text => @session.parse(text))
     }),
   )
 }

@@ -53,19 +53,7 @@ fn Model::execute_opener(
         Session => model.open_session_preview(target.path, emit)
         Font | Image => model.open_info_dialog(target, emit)
       }
-    Browser =>
-      (
-        model,
-        @rabbita.effect(() => {
-          let window = @dom.Window::from(@dom.window())
-          let opened : @js.Value = window.apply_with_string("open", [
-            target.path.file_url(),
-            "_blank",
-            "noopener",
-          ])
-          ignore(opened)
-        }),
-      )
+    Browser => (model, open_new_tab(target.path.file_url()))
     ExtractZip => {
       let name = target.entry.name
       let stem = name
@@ -108,4 +96,15 @@ fn Model::execute_opener(
         ),
       )
   }
+}
+
+///|
+fn open_new_tab(url : String) -> Cmd {
+  @rabbita.effect(() => {
+    let window = @dom.Window::from(@dom.window())
+    let opened : @js.Value = window.apply_with_string("open", [
+      url, "_blank", "noopener",
+    ])
+    ignore(opened)
+  })
 }

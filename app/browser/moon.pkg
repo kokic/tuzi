@@ -19,8 +19,8 @@ import {
   "moonbitlang/core/string",
   "moonbitlang/core/encoding/percent",
   "moonbitlang/core/immut/vector",
-  "kokic/tuzi/vendor/rui",
-  "kokic/tuzi/vendor/rui/markdown",
+  "moonbit-community/rui",
+  "moonbit-community/rui/markdown",
   "moonbit-community/rabbita/dialog",
 }
 

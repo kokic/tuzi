@@ -33,9 +33,6 @@ fn InfoContext::dialog(
 
 ///|
 fn InfoContext::image_view(context : InfoContext) -> Html {
-  let path : String = @js.globalThis.apply_with_string("encodeURIComponent", [
-    context.path.to_string(),
-  ])
   div(
     style=[
       "display: flex", "justify-content: center", "padding: 12px", "margin-bottom: 12px",
@@ -43,7 +40,7 @@ fn InfoContext::image_view(context : InfoContext) -> Html {
     ],
     [
       @html.img(
-        src="/api/image?path=\{path}",
+        src=context.path.image_url(),
         alt="Image preview unavailable: \{context.entry.name}",
         title=context.entry.name,
         decoding="async",

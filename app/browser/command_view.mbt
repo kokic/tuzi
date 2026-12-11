@@ -43,14 +43,14 @@ fn global_command_view(emit : Emit[Msg]) -> Val[Html] {
                 command_action_item(
                   scope~,
                   "Contribution: New issue",
-                  open_command_url("https://github.com/kokic/tuzi/issues/new"),
+                  open_new_tab("https://github.com/kokic/tuzi/issues/new"),
                 ),
                 @rui.command_separator(),
                 ..navigation_links.map(link => {
                   command_action_item(
                     scope~,
                     link.label,
-                    open_command_url(link.url),
+                    open_new_tab(link.url),
                   )
                 }),
               ],
@@ -69,15 +69,4 @@ fn command_action_item(
   action : Cmd,
 ) -> Html {
   @rui.command_item(scope~, value=label, on_click=action, label)
-}
-
-///|
-fn open_command_url(url : String) -> Cmd {
-  @rabbita.effect(() => {
-    let window = @dom.Window::from(@dom.window())
-    let opened : @js.Value = window.apply_with_string("open", [
-      url, "_blank", "noopener",
-    ])
-    ignore(opened)
-  })
 }

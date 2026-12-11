@@ -71,20 +71,13 @@ pub async fn read_link_target(path : Path) -> Path {
 }
 
 ///|
-async fn canonical_link_path(path : Path) -> Path {
-  path_from_native(@async_fs.realpath(path.dirname().to_native())).join(
-    Path("./\{path.basename()}"),
-  )
-}
-
-///|
 pub async fn edit_link(
   source : Path,
   destination : Path,
   target : Path,
 ) -> Unit {
-  let source = canonical_link_path(source)
-  let destination = canonical_link_path(destination)
+  let source = canonical_entry_path(source)
+  let destination = canonical_entry_path(destination)
   guard @async_fs.kind(source.to_native(), follow_symlink=false) is SymLink else {
     raise FileError::UnsupportedEntry(source.to_string())
   }

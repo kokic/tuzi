@@ -25,13 +25,7 @@ fn Model::clear_accepted_selection(
     })
     { ..pane, selected, }
   }
-  {
-    ..model,
-    panes: match context.pane {
-      Left => (model.panes.0.map_views(clear), model.panes.1)
-      Right => (model.panes.0, model.panes.1.map_views(clear))
-    },
-  }
+  model.map_stack(context.pane, stack => stack.map_views(clear))
 }
 
 ///|

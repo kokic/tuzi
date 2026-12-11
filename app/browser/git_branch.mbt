@@ -45,8 +45,7 @@ fn git_branch_title(
 fn Model::open_git_rename(model : Model, id : Int32) -> Model {
   guard model.dialog is GitInfo(context) &&
     context.entry.id == id &&
-    !context.panel.loading &&
-    !model.git_busy(context.entry.path) &&
+    model.git_idle(context) &&
     context.panel.info is Some(info) else {
     return model
   }
@@ -78,31 +77,18 @@ fn Model::submit_git_rename(
   input : String,
   emit : Emit[Msg],
 ) -> (Model, Cmd) {
-  let name = input
-  guard !name.is_empty() else {
+  guard !input.is_empty() else {
     return ({ ..model, dialog_error: "Name is required", }, @rabbita.none)
   }
-  guard !context.panel.loading &&
-    !model.git_busy(context.entry.path) &&
+  guard model.git_idle(context) &&
     context.panel.info is Some(info) &&
     info.available else {
     return (model, @rabbita.none)
   }
-  let updated = { ..model, dialog: GitInfo(context), dialog_error: "", }
-  updated
-  .submit_tasks(
-    [
-      Git({
-        path: context.entry.path,
-        operation: RenameBranch(reference, name),
-      }),
-    ],
+  model.submit_git_dialog_task(
+    context,
+    RenameBranch(reference, input),
+    restore=model.dialog,
     emit,
-    context=GitDialog(
-      dialog_revision=model.dialog_revision + 1,
-      context~,
-      restore=model.dialog,
-    ),
   )
-  .unwrap_or((model, @rabbita.none))
 }

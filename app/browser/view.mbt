@@ -6,8 +6,7 @@ fn Model::view(
   toaster~ : Html,
   panes~ : Html,
 ) -> Html {
-  @rui.theme(
-    mode=color_mode(model.theme),
+  let app = div(
     id="tuzi",
     attrs=@html.Attrs::build().data_set("tuzi-theme", model.theme.to_string()),
     [
@@ -40,6 +39,8 @@ fn Model::view(
       toaster,
     ],
   )
+  // Keep the library's inline defaults outside the app's CSS palette.
+  @rui.theme(mode=color_mode(model.theme), style=["display: contents"], app)
 }
 
 ///|

@@ -9,28 +9,14 @@ fn task_indicator(status : TaskStatus) -> Html {
       )
     Running => @rui.spinner(label="Running", style=["flex-shrink: 0"])
     _ => @html.nothing
-    // Completed(_) =>
-    //   span(attrs=@html.Attrs::build().aria_label("Completed"), "")
-    // Failed(_) => span(attrs=@html.Attrs::build().aria_label("Failed"), "")
   }
 }
 
 ///|
 fn task_status_view(status : TaskStatus, description : String) -> Html {
   match status {
-    Queued =>
-      badge(
-        variant=Secondary,
-        attrs=@html.Attrs::build().role("status"),
-        "Queued",
-      )
+    Queued | Completed(_) => task_status_badge(status)
     Running => @rui.progress(aria_label=description)
-    Completed(_) =>
-      badge(
-        variant=Secondary,
-        attrs=@html.Attrs::build().role("status"),
-        "Completed",
-      )
     Failed(error) => task_error_view("Failed", error.message)
   }
 }

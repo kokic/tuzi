@@ -36,13 +36,7 @@ fn Model::receive_listing(
         Err(error) => { ..pane, loading: LoadFailed(error.message()), }
       }
     }
-    {
-      ..model,
-      panes: match idx {
-        Left => (model.panes.0.map_views(receive), model.panes.1)
-        Right => (model.panes.0, model.panes.1.map_views(receive))
-      },
-    }
+    model.map_stack(idx, stack => stack.map_views(receive))
   })
 }
 
@@ -73,13 +67,7 @@ fn Model::receive_directory_counts(
         visible_entries: pane.visible_entries.map(update_entry),
       }
     }
-    {
-      ..model,
-      panes: match target.pane {
-        Left => (model.panes.0.map_views(receive), model.panes.1)
-        Right => (model.panes.0, model.panes.1.map_views(receive))
-      },
-    }
+    model.map_stack(target.pane, stack => stack.map_views(receive))
   })
 }
 

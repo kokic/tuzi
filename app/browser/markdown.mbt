@@ -77,17 +77,7 @@ fn Model::open_markdown(
       dialog_error: "",
     },
     @rabbita.perform(result => emit(MarkdownEvent(Loaded(id, result))), () => {
-      try {
-        let (response, data) = @http.get(
-          @dom.window().origin() + path.file_url(),
-        )
-        guard response.code is (200..<300) else {
-          return Err("HTTP \{response.code} \{response.reason}")
-        }
-        Ok(data.text())
-      } catch {
-        error => Err(error.to_string())
-      }
+      fetch_file_text(path)
     }),
   )
 }

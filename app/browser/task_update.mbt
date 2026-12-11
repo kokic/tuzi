@@ -143,12 +143,7 @@ fn Model::receive_tasks(
     ),
   }
   guard model.dialog is GitInfo(context) &&
-    (
-      restarted ||
-      changed.any(task => {
-        task.kind is Git(request) && request.path == context.entry.path
-      })
-    ) else {
+    (restarted || changed.any(task => task.is_git_for(context.entry.path))) else {
     return (model, @rabbita.none)
   }
   model.refresh_git(context.entry.id, emit)

@@ -156,20 +156,22 @@ fn MarkdownContext::content_view(
       ])
     Loaded(Ok(document)) =>
       match context.view {
-        Preview =>
+        Preview => {
+          let links = Map([])
           @html.div(
             id="markdown-document-\{context.id}",
+            attrs=context.preview_attributes(links, emit),
             @markdown.markdown(
               document.draft.unwrap_or(document.original),
               render_math=render_markdown_math,
               escape_link=true,
               heading_anchors=false,
-              transform_link=destination => context.resolve_link(destination),
-              link_attrs=destination => {
-                context.link_attributes(destination, emit)
+              transform_link=destination => {
+                context.resolve_link(destination, links)
               },
             ),
           )
+        }
         Code =>
           @rui.textarea(
             value=document.draft.map_or_else(

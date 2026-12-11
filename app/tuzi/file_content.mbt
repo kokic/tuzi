@@ -1,11 +1,23 @@
 ///|
 async fn serve_file(req : @moonback.Request, res : @moonback.Responder) -> Unit {
-  guard req.query().get("path") is Some(path) && !path.is_empty() else {
-    res.send_text("File path is required", status=400)
+  guard required_path_query(req, res, label="File") is Some(path) else {
     return
   }
-  let path = Path(path)
   stream_file(path, res)
+}
+
+///|
+/// Reads the non-empty `path` query parameter, answering 400 when it is missing.
+async fn required_path_query(
+  req : @moonback.Request,
+  res : @moonback.Responder,
+  label~ : String,
+) -> Path? {
+  guard req.query().get("path") is Some(path) && !path.is_empty() else {
+    res.send_text("\{label} path is required", status=400)
+    return None
+  }
+  Some(Path(path))
 }
 
 ///|
@@ -69,11 +81,9 @@ async fn serve_image(
   req : @moonback.Request,
   res : @moonback.Responder,
 ) -> Unit {
-  guard req.query().get("path") is Some(path) && !path.is_empty() else {
-    res.send_text("Image path is required", status=400)
+  guard required_path_query(req, res, label="Image") is Some(path) else {
     return
   }
-  let path = Path(path)
   let name = path.basename()
   guard @shared.image_content_type(name) is Some(_) else {
     res.send_text("Unsupported image format", status=415)

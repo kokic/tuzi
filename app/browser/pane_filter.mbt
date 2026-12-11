@@ -17,33 +17,18 @@ fn Model::entry_filter(model : Model, idx : PaneSide) -> String? {
 fn Model::with_filter(model : Model, idx : PaneSide, text : String) -> Model {
   guard text != model.filter_text(idx) else { return model }
   let filter : String? = if text.is_empty() { None } else { Some(text) }
-  {
-    ..model,
-    filters: match idx {
-      Left => (text, model.filters.1)
-      Right => (model.filters.0, text)
-    },
-    panes: match idx {
-      Left =>
-        (
-          model.panes.0.map_views(pane => pane.with_filter(filter?)),
-          model.panes.1,
-        )
-      Right =>
-        (
-          model.panes.0,
-          model.panes.1.map_views(pane => pane.with_filter(filter?)),
-        )
-    },
+  let filters = match idx {
+    Left => (text, model.filters.1)
+    Right => (model.filters.0, text)
   }
+  { ..model, filters, }.map_stack(idx, stack => {
+    stack.map_views(pane => pane.with_filter(filter?))
+  })
 }
 
 ///|
 fn Model::sort_order(model : Model, idx : PaneSide) -> SortMode {
-  match idx {
-    Left => model.panes.0.sort
-    Right => model.panes.1.sort
-  }
+  model.stack_at(idx).sort
 }
 
 ///|
@@ -58,19 +43,12 @@ fn Model::with_sort_order(
   sort : SortMode,
 ) -> Model {
   guard model.sort_order(idx) != sort else { return model }
-  let reorder = (stack : PaneStack) => {
+  model.map_stack(idx, stack => {
     ..stack.map_views(pane => {
       pane.with_entries(pane.entries, sort, filter?=model.entry_filter(idx))
     }),
     sort,
-  }
-  {
-    ..model,
-    panes: match idx {
-      Left => (reorder(model.panes.0), model.panes.1)
-      Right => (model.panes.0, reorder(model.panes.1))
-    },
-  }
+  })
 }
 
 ///|

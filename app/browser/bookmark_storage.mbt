@@ -15,12 +15,8 @@ fn decode_bookmarks(value : String) -> Array[Path] raise {
 
 ///|
 fn load_bookmarks() -> Array[Path] raise {
-  let value : @js.Value = @js.Error_::wrap(() => {
-    let storage : @js.Value = @js.globalThis.get_with_string("localStorage")
-    storage.apply_with_string("getItem", [BookmarkStorageKey])
-  })
-  guard value.is_string() else { return [] }
-  decode_bookmarks(value.to_string())
+  guard read_local_storage(BookmarkStorageKey) is Some(value) else { return [] }
+  decode_bookmarks(value)
 }
 
 ///|
@@ -53,16 +49,6 @@ fn save_bookmarks(
           )
       }
     },
-    () => {
-      @js.Error_::wrap(
-        () => {
-          let storage : @js.Value = @js.globalThis.get_with_string(
-            "localStorage",
-          )
-          storage.apply_with_string("setItem", [BookmarkStorageKey, value])
-        },
-        map_ok=_ => (),
-      )
-    },
+    () => write_local_storage(BookmarkStorageKey, value),
   )
 }

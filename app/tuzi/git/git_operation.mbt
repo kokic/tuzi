@@ -17,27 +17,26 @@ pub fn git_arguments(
     PruneWorktrees => ["worktree", "prune"]
     RemoveWorktree(target) =>
       ["worktree", "remove", "--force", "--", target.to_native()]
-    DeleteBranch(target) => {
-      guard target.strip_prefix("refs/heads/") is Some(name) else {
-        raise InvalidLocalReference(target)
-      }
-      ["branch", "-D", "--", name.to_owned()]
-    }
-    RenameBranch(target, new_name) => {
-      guard target.strip_prefix("refs/heads/") is Some(name) else {
-        raise InvalidLocalReference(target)
-      }
-      ["branch", "-m", "--", name.to_owned(), new_name]
-    }
+    DeleteBranch(target) => ["branch", "-D", "--", local_branch(target)]
+    RenameBranch(target, new_name) =>
+      ["branch", "-m", "--", local_branch(target), new_name]
     Switch(target) =>
       match () {
         _ if target.has_prefix("refs/remotes/") =>
           ["switch", "--track", "--", target]
-        _ if target.strip_prefix("refs/heads/") is Some(name) =>
-          ["switch", "--no-guess", "--", name.to_owned()]
+        _ if @shared.local_branch_name(target) is Some(name) =>
+          ["switch", "--no-guess", "--", name]
         _ => raise InvalidSwitchReference(target)
       }
   }
+}
+
+///|
+fn local_branch(reference : String) -> String raise GitError {
+  guard @shared.local_branch_name(reference) is Some(name) else {
+    raise InvalidLocalReference(reference)
+  }
+  name
 }
 
 ///|

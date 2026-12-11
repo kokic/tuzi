@@ -76,20 +76,19 @@ fn Task::summary(task : Task) -> String {
 }
 
 ///|
+fn Task::is_git_for(self : Task, path : Path) -> Bool {
+  self.kind is Git(request) && request.path == path
+}
+
+///|
 fn latest_git_task(tasks : Array[Task], path : Path) -> Task? {
   if tasks
     .iter()
-    .find_first(task => {
-      task.kind is Git(request) &&
-      request.path == path &&
-      task.status.is_active()
-    })
+    .find_first(task => task.is_git_for(path) && task.status.is_active())
     is Some(task) {
     return Some(task)
   }
-  tasks
-  .iter()
-  .find_first(task => task.kind is Git(request) && request.path == path)
+  tasks.iter().find_first(task => task.is_git_for(path))
 }
 
 ///|

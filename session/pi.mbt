@@ -19,6 +19,13 @@ fn parse_pi(jsonl : JsonlDocument) -> Result[Document, String] {
     let parent_id = string_field(value, "parentId")
     let kind = string_field(value, "type").unwrap_or("Unknown record")
     let mut event = pi_event(value, kind)
+    let report = message => {
+      diagnostics.push({
+        line: record.line,
+        message,
+        source: value.stringify(),
+      })
+    }
     let problem = if id is None || id == Some("") {
       Some("The record has no valid entry ID.")
     } else if !(field(value, "parentId") is Some(Null | String(_))) {
@@ -29,27 +36,15 @@ fn parse_pi(jsonl : JsonlDocument) -> Result[Document, String] {
       None
     }
     if problem is Some(message) {
-      diagnostics.push({
-        line: record.line,
-        message,
-        source: value.stringify(),
-      })
+      report(message)
       event = Unknown(kind)
     }
     if id is Some(id) {
       if ids.contains(id) {
-        diagnostics.push({
-          line: record.line,
-          message: "Duplicate entry ID: \{id}",
-          source: value.stringify(),
-        })
+        report("Duplicate entry ID: \{id}")
       }
       if parent_id is Some(parent) && !ids.contains(parent) {
-        diagnostics.push({
-          line: record.line,
-          message: "Parent entry not found before this record: \{parent}",
-          source: value.stringify(),
-        })
+        report("Parent entry not found before this record: \{parent}")
       }
       ids[id] = true
     }

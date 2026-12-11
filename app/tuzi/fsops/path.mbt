@@ -8,6 +8,15 @@ pub fn path_from_native(input : String) -> Path {
 }
 
 ///|
+/// Resolves the parent directory of `path` without following `path` itself,
+/// so a link keeps its own location.
+async fn canonical_entry_path(path : Path) -> Path {
+  path_from_native(@async_fs.realpath(path.dirname().to_native())).join(
+    Path("./\{path.basename()}"),
+  )
+}
+
+///|
 pub fn filesystem_path_key(path : Path) -> String {
   let text = path.to_string()
   guard @async.platform is Windows else { return text }

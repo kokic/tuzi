@@ -6,17 +6,11 @@ fn Model::open_worktree_removal(
 ) -> Model {
   guard model.dialog is GitInfo(context) &&
     context.entry.id == id &&
-    !context.panel.loading &&
-    !model.git_busy(context.entry.path) &&
+    model.git_idle(context) &&
     context.panel.info is Some(info) else {
     return model
   }
-  guard info.worktrees
-    .iter()
-    .find_first(worktree => worktree.path == path && worktree.can_remove())
-    is Some(worktree) else {
-    return model
-  }
+  guard removable_worktree(info, path) is Some(worktree) else { return model }
   {
     ..model,
     dialog: RemoveWorktreeConfirm(context~, worktree~),
@@ -31,29 +25,15 @@ fn Model::submit_worktree_removal(
   worktree : @tuzi.GitWorktree,
   emit : Emit[Msg],
 ) -> (Model, Cmd) {
-  guard !context.panel.loading &&
-    !model.git_busy(context.entry.path) &&
+  guard model.git_idle(context) &&
     context.panel.info is Some(info) &&
-    info.worktrees.any(registered => {
-      registered.path == worktree.path && registered.can_remove()
-    }) else {
+    removable_worktree(info, worktree.path) is Some(_) else {
     return (model, @rabbita.none)
   }
-  let updated = { ..model, dialog: GitInfo(context), dialog_error: "", }
-  updated
-  .submit_tasks(
-    [
-      Git({
-        path: context.entry.path,
-        operation: RemoveWorktree(worktree.path),
-      }),
-    ],
+  model.submit_git_dialog_task(
+    context,
+    RemoveWorktree(worktree.path),
+    restore=RemoveWorktreeConfirm(context~, worktree~),
     emit,
-    context=GitDialog(
-      dialog_revision=model.dialog_revision + 1,
-      context~,
-      restore=RemoveWorktreeConfirm(context~, worktree~),
-    ),
   )
-  .unwrap_or((model, @rabbita.none))
 }

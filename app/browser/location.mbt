@@ -17,14 +17,10 @@ fn Model::browser_location(model : Model) -> BrowserLocation {
 
 ///|
 fn read_browser_location() -> BrowserLocation? raise {
-  let value : @js.Value = @js.Error_::wrap(() => {
-    let storage : @js.Value = @js.globalThis.get_with_string("localStorage")
-    storage.apply_with_string("getItem", [LocationStorageKey])
-  })
-  guard value.is_string() else { return None }
-  let location : BrowserLocation = @json.from_json(
-    @json.parse(value.to_string()),
-  )
+  guard read_local_storage(LocationStorageKey) is Some(value) else {
+    return None
+  }
+  let location : BrowserLocation = @json.from_json(@json.parse(value))
   guard (location.active == 0 || location.active == 1) &&
     !location.left.is_empty() &&
     !location.right.is_empty() else {
@@ -51,16 +47,8 @@ fn load_browser_location(
 
 ///|
 fn Model::save_browser_location(model : Model) -> Cmd {
-  let value = ToJson::to_json(model.browser_location()).stringify()
-  @rabbita.effect(() => {
-    @js.Error_::wrap(
-      () => {
-        let storage : @js.Value = @js.globalThis.get_with_string("localStorage")
-        storage.apply_with_string("setItem", [LocationStorageKey, value])
-      },
-      map_ok=_ => (),
-    ) catch {
-      _ => ()
-    }
-  })
+  save_local_storage(
+    LocationStorageKey,
+    ToJson::to_json(model.browser_location()).stringify(),
+  )
 }

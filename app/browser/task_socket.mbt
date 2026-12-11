@@ -16,6 +16,19 @@ priv struct TaskConnection {
 }
 
 ///|
+fn TaskConnection::is_active_generation(
+  self : TaskConnection,
+  generation : Int32,
+) -> Bool {
+  generation == self.generation && self.phase != WaitingToReconnect
+}
+
+///|
+fn schedule_task_connection_check(generation : Int32, emit : Emit[Msg]) -> Cmd {
+  @rabbita.delay(emit(TaskEvent(TaskConnectionCheck(generation))), 30_000)
+}
+
+///|
 fn task_socket_cmd(generation : Int32, emit : Emit[Msg]) -> Cmd {
   @rabbita.batch([
     @websocket.connect(
@@ -24,7 +37,7 @@ fn task_socket_cmd(generation : Int32, emit : Emit[Msg]) -> Cmd {
       on_event=emit.map(event => TaskEvent(TaskSocket(generation, event))),
       failed=emit.map(error => TaskEvent(TaskSocketFailed(generation, error))),
     ),
-    @rabbita.delay(emit(TaskEvent(TaskConnectionCheck(generation))), 30_000),
+    schedule_task_connection_check(generation, emit),
   ])
 }
 
@@ -36,8 +49,7 @@ fn Model::handle_task_socket(
   emit : Emit[Msg],
 ) -> (Model, Cmd) {
   let connection = model.jobs.connection
-  guard generation == connection.generation &&
-    connection.phase != WaitingToReconnect else {
+  guard connection.is_active_generation(generation) else {
     return (model, @rabbita.none)
   }
   match event {
@@ -79,8 +91,7 @@ fn Model::retry_task_socket(
   emit : Emit[Msg],
 ) -> (Model, Cmd) {
   let connection = model.jobs.connection
-  guard generation == connection.generation &&
-    connection.phase != WaitingToReconnect else {
+  guard connection.is_active_generation(generation) else {
     return (model, @rabbita.none)
   }
   (
@@ -136,8 +147,7 @@ fn Model::check_task_connection(
   emit : Emit[Msg],
 ) -> (Model, Cmd) {
   let connection = model.jobs.connection
-  guard generation == connection.generation &&
-    connection.phase != WaitingToReconnect else {
+  guard connection.is_active_generation(generation) else {
     return (model, @rabbita.none)
   }
   guard connection.received else {
@@ -150,6 +160,6 @@ fn Model::check_task_connection(
       ..model,
       jobs: { ..model.jobs, connection: { ..connection, received: false, }, },
     },
-    @rabbita.delay(emit(TaskEvent(TaskConnectionCheck(generation))), 30_000),
+    schedule_task_connection_check(generation, emit),
   )
 }
