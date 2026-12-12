@@ -46,7 +46,7 @@ fn pane_sort_select(
     style=[
       "display: inline-grid", "grid-template-columns: max-content", "width: max-content",
       "flex: none", "margin-inline-end: 4px", "font-weight: var(--tuzi-weight-ui)",
-      "line-height: 1rem", "--tuzi-sort-padding: 0.5rem", "--tuzi-sort-gap: 0.25rem",
+      "line-height: 1rem",
     ],
     render=scope => {
       fragment([

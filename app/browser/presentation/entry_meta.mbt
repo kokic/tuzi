@@ -57,8 +57,14 @@ pub fn entry_time_view(entry : Entry) -> Html {
   }
   let formatted = format_timestamp(time)
   span(class="entry-meta entry-time", [
-    span(class="entry-time-year", formatted.year + "-"),
-    span(formatted.month_day),
-    span(class="entry-time-clock", " " + formatted.clock),
+    ..if formatted.year.length() == 4 {
+      [
+        span(class="entry-century", formatted.year[:2].to_owned()),
+        span(formatted.year[2:].to_owned()),
+      ]
+    } else {
+      [span(formatted.year)]
+    },
+    span("-\{formatted.month_day} \{formatted.clock}"),
   ])
 }
