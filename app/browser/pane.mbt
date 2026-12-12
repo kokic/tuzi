@@ -76,20 +76,7 @@ fn Pane::with_entries(
 ) -> Pane {
   let entries = entries.copy()
   entries.sort_by((left, right) => sort.compare_entries(left, right))
-  let updated = {
-    ..pane,
-    entries,
-    selected: if pane.selected.is_empty() {
-      pane.selected
-    } else {
-      Set::from_iter(
-        entries
-        .iter()
-        .filter(entry => pane.selected.contains(entry.name))
-        .map(entry => entry.name),
-      )
-    },
-  }.with_filter(filter?)
+  let updated = { ..pane, entries, }.with_filter(filter?)
   guard updated.cursor != pane.cursor else { return updated }
   guard pane.cursor_index() is Some(index) else { return updated }
   let names = Set::from_iter(

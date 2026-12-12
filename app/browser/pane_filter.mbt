@@ -62,7 +62,17 @@ fn Pane::with_filter(pane : Pane, filter? : String) -> Pane {
   } else {
     entries.get(0).map(entry => entry.name)
   }
-  { ..pane, visible_entries: entries, cursor, }
+  let selected = if pane.selected.is_empty() {
+    pane.selected
+  } else {
+    Set::from_iter(
+      entries
+      .iter()
+      .map(entry => entry.name)
+      .filter(name => pane.selected.contains(name)),
+    )
+  }
+  { ..pane, visible_entries: entries, cursor, selected, }
 }
 
 ///|

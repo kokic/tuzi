@@ -5,8 +5,7 @@ fn Pane::cursor_index(pane : Pane) -> Int32? {
 
 ///|
 fn Pane::cursor_entry(pane : Pane) -> Entry? {
-  guard pane.cursor is Some(name) else { return None }
-  pane.entries.iter().find_first(entry => entry.name == name)
+  pane.cursor_index().map(index => pane.visible_entries[index])
 }
 
 ///|
@@ -14,7 +13,7 @@ fn Pane::selected_items(pane : Pane) -> Array[Entry] {
   guard !pane.selected.is_empty() else {
     return pane.cursor_entry().map_or([], entry => [entry])
   }
-  pane.entries.filter(entry => pane.selected.contains(entry.name))
+  pane.visible_entries.filter(entry => pane.selected.contains(entry.name))
 }
 
 ///|
