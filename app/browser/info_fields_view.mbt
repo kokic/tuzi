@@ -101,7 +101,7 @@ fn InfoContext::fields_view(
       ]
     },
     info_row(
-      "Modified (UTC)",
+      "Modified",
       match entry.mtime {
         Ok(time) => format_timestamp(time, seconds=true).to_string()
         Err(error) => error.message

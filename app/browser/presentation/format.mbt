@@ -51,54 +51,20 @@ pub fn format_timestamp(
   sec : Int64,
   seconds~ : Bool = false,
 ) -> FormattedTimestamp {
-  let days = floor_divide(sec, 86400L)
-  let rem = sec - days * 86400L
-  let hour = rem / 3600L
-  let minute = rem % 3600L / 60L
-  let (y, m, day) = calendar_date_from_epoch_days(days)
-  let clock = "\{format_two_digits(hour)}:\{format_two_digits(minute)}"
-  {
-    year: y.to_string(),
-    month_day: "\{format_two_digits(m)}-\{format_two_digits(day)}",
-    clock: if seconds {
-      clock + ":" + format_two_digits(rem % 60L)
-    } else {
-      clock
-    },
-  }
+  let parts = local_timestamp_parts(sec.to_double(), seconds)
+  { year: parts[0], month_day: parts[1], clock: parts[2] }
 }
 
 ///|
-fn format_two_digits(n : Int64) -> String {
-  guard n < 10L else { "\{n}" }
-  "0\{n}"
-}
-
-///|
-fn calendar_date_from_epoch_days(days : Int64) -> (Int64, Int64, Int64) {
-  let z = days + 719468L
-  let era = floor_divide(z, 146097L)
-  let doe = z - era * 146097L
-  let yoe = floor_divide(
-    doe -
-    floor_divide(doe, 1460L) +
-    floor_divide(doe, 36524L) -
-    floor_divide(doe, 146096L),
-    365L,
-  )
-  let y = yoe + era * 400L
-  let doy = doe - (365L * yoe + floor_divide(yoe, 4L) - floor_divide(yoe, 100L))
-  let mp = floor_divide(5L * doy + 2L, 153L)
-  let day = doy - floor_divide(153L * mp + 2L, 5L) + 1L
-  let m = if mp < 10L { mp + 3L } else { mp - 9L }
-  let y = if m > 2L { y } else { y + 1L }
-  (y, m, day)
-}
-
-///|
-fn floor_divide(a : Int64, b : Int64) -> Int64 {
-  let q = a / b
-  let signs_differ = (a < 0L) != (b < 0L)
-  guard !(a % b != 0L && signs_differ) else { q - 1L }
-  q
-}
+extern "js" fn local_timestamp_parts(
+  sec : Double,
+  seconds : Bool,
+) -> FixedArray[String] =
+  #| (sec, seconds) => {
+  #|   const date = new Date(sec * 1000);
+  #|   const pad = n => String(n).padStart(2, '0');
+  #|   const monthDay = pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+  #|   const clock = pad(date.getHours()) + ':' + pad(date.getMinutes());
+  #|   return [String(date.getFullYear()), monthDay,
+  #|           seconds ? clock + ':' + pad(date.getSeconds()) : clock];
+  #| }
