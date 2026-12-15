@@ -96,10 +96,7 @@ fn TaskService::submit(
             ""
           }
         }
-        Git(request) => {
-          ignore(@git.git_arguments(request.operation))
-          () => @git.run_git(request.path, request.operation)
-        }
+        Git(request) => @git.prepare_git(request)
       }
       PreparedTask::{ kind, execute, }
     }) catch {

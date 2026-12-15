@@ -30,6 +30,12 @@ priv enum Dialog {
   UnzipInput(source~ : Path, input~ : String)
   NewEntryInput(directory~ : Path, input~ : String)
   GitRenameInput(context~ : GitContext, reference~ : String, input~ : String)
-  RemoveWorktreeConfirm(context~ : GitContext, worktree~ : @tuzi.GitWorktree)
+  GitConfirm(
+    context~ : GitContext,
+    operation~ : GitOperation,
+    action~ : String,
+    target~ : String,
+    description~ : String,
+  )
   Progress(ProgressBatch)
 }

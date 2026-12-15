@@ -20,9 +20,28 @@ fn Model::update_git(
   match msg {
     GitRefresh(id) => model.refresh_git(id, emit)
     GitRun(id, operation) => model.run_git_operation(id, operation, emit)
-    GitRenameOpen(id) => (model.open_git_rename(id), @rabbita.none)
-    GitWorktreeRemoveOpen(id, path) =>
-      (model.open_worktree_removal(id, path), @rabbita.none)
+    GitRenameOpen(id, reference) =>
+      (model.open_git_rename(id, reference), @rabbita.none)
+    GitWorktreeOpen(id, path) => model.open_git_worktree(id, path, emit)
+    GitWorktreeLoaded(id, request_id, path, result) => {
+      guard model.dialog is GitInfo(context) &&
+        context.entry.id == id &&
+        context.panel.request_id == request_id else {
+        return (model, @rabbita.none)
+      }
+      match result {
+        Ok(entry) =>
+          model.open_info_dialog({ pane: model.active, path, entry, }, emit)
+        Err(error) => {
+          let panel = {
+            ..context.panel,
+            loading: false,
+            error: error.message(),
+          }
+          ({ ..model, dialog: GitInfo({ ..context, panel, }), }, @rabbita.none)
+        }
+      }
+    }
     GitLoaded(id, request_id, result) => {
       let dialog = match model.dialog {
         GitInfo(context) if context.entry.id == id &&
@@ -38,22 +57,6 @@ fn Model::update_git(
         other => other
       }
       ({ ..model, dialog, }, @rabbita.none)
-    }
-    GitSelectBranch(id, selected) => {
-      guard model.dialog is GitInfo(context) &&
-        context.entry.id == id &&
-        context.panel.info is Some(info) &&
-        model.git_idle(context) &&
-        info.branches.any(branch => branch.reference == selected) else {
-        return (model, @rabbita.none)
-      }
-      (
-        {
-          ..model,
-          dialog: GitInfo({ ..context, panel: { ..context.panel, selected, }, }),
-        },
-        @rabbita.none,
-      )
     }
   }
 }
@@ -119,21 +122,80 @@ fn Model::run_git_operation(
     info.available else {
     return (model, @rabbita.none)
   }
-  if operation is DeleteBranch(reference) {
-    guard info.branches.any(branch => {
-      branch.reference == reference && git_branch_can_delete(branch, info)
-    }) else {
-      return (model, @rabbita.none)
-    }
+  let confirm = (action, target, description) => {
+    let dialog = GitConfirm(
+      context~,
+      operation~,
+      action~,
+      target~,
+      description~,
+    )
+    ({ ..model, dialog, dialog_error: "", }, @rabbita.none)
   }
-  if operation is RemoveWorktree(target) {
-    guard removable_worktree(info, target) is Some(_) else {
-      return (model, @rabbita.none)
+  match operation {
+    DeleteBranch(reference) | ForceDeleteBranch(reference) => {
+      guard info.branches
+        .iter()
+        .find_first(branch => {
+          branch.reference == reference && git_branch_can_delete(branch, info)
+        })
+        is Some(branch) else {
+        return (model, @rabbita.none)
+      }
+      if operation is ForceDeleteBranch(_) {
+        confirm(
+          "Force delete local branch",
+          branch.name,
+          "Unmerged commits may be lost. Remote branches are not affected.",
+        )
+      } else {
+        confirm(
+          "Delete local branch",
+          branch.name,
+          "Git will refuse to delete an unmerged branch. Remote branches are not affected.",
+        )
+      }
     }
+    RemoveWorktree(target) | ForceRemoveWorktree(target) => {
+      guard removable_worktree(info, target) is Some(worktree) else {
+        return (model, @rabbita.none)
+      }
+      let force = operation is ForceRemoveWorktree(_)
+      confirm(
+        if force {
+          "Force delete worktree"
+        } else {
+          "Delete worktree"
+        },
+        target.to_string(),
+        if worktree.prunable {
+          "Remove the stale Git registration. The branch is kept."
+        } else if force {
+          "The directory, including uncommitted changes and untracked files, will be deleted. The branch is kept."
+        } else {
+          "Git will remove the directory only if the worktree is clean. The branch is kept."
+        },
+      )
+    }
+    Rebase(branch) =>
+      confirm(
+        "Rebase", branch, "Fetch origin and replay this branch on origin/main. Conflicts may require manual resolution.",
+      )
+    Squash(branch) =>
+      confirm(
+        "Squash", branch, "Replace the commits since this branch diverged from the default branch with one commit. This rewrites local history.",
+      )
+    ForcePush(branch) =>
+      confirm(
+        "Force push",
+        branch,
+        "Push to origin/\{branch} with --force-with-lease. This can overwrite remote history.",
+      )
+    Pull | Push | Prune | PruneWorktrees | Switch(_) | RenameBranch(_, _) =>
+      model
+      .submit_tasks([Git({ path: context.entry.path, operation, })], emit)
+      .unwrap_or((model, @rabbita.none))
   }
-  model
-  .submit_tasks([Git({ path: context.entry.path, operation, })], emit)
-  .unwrap_or((model, @rabbita.none))
 }
 
 ///|

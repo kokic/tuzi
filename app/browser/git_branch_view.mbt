@@ -1,85 +1,98 @@
 ///|
-fn git_branch_controls(
-  context : GitContext,
-  panel : GitPanel,
+fn git_branch_list(
+  id : Int32,
   info : @tuzi.GitInfo,
-  busy : Bool,
+  disabled : Bool,
+  emit : Emit[Msg],
+  remote~ : Bool,
+) -> Html {
+  let branches = info.branches.filter(branch => branch.is_remote() == remote)
+  div(class="tuzi-section", style=["padding-top: 10px", "gap: 6px"], [
+    p(
+      class="tuzi-section-title",
+      if remote {
+        "Remote branches"
+      } else {
+        "Branches"
+      },
+    ),
+    if branches.is_empty() {
+      p(
+        class="tuzi-section-subtitle",
+        if remote {
+          "No remote branches"
+        } else {
+          "No local branches"
+        },
+      )
+    } else {
+      @rui.item_group(
+        style=["--rui-item-group-gap: 4px"],
+        Map::from_iter(
+          branches
+          .iter()
+          .map(branch => {
+            (
+              branch.reference,
+              git_branch_item(id, info, branch, disabled, emit),
+            )
+          }),
+        ),
+      )
+    },
+  ])
+}
+
+///|
+fn git_branch_item(
+  id : Int32,
+  info : @tuzi.GitInfo,
+  branch : @tuzi.GitBranch,
+  disabled : Bool,
   emit : Emit[Msg],
 ) -> Html {
-  let disabled = panel.loading || busy
-  let selected = info.branches
-    .iter()
-    .find_first(branch => branch.reference == panel.selected)
-  div(style=["display: grid", "gap: 12px", "min-width: 0"], [
-    div(
-      style=["display: flex", "flex-wrap: wrap", "gap: 8px", "min-width: 0"],
+  let reference = branch.reference
+  git_row(
+    disabled=disabled || !git_branch_can_switch(branch, info),
+    title=if branch.is_remote() {
+      "git switch --track -- " + reference
+    } else {
+      git_branch_title("git switch --no-guess -- " + branch.name, branch, info)
+    },
+    on_click=emit(GitEvent(GitRun(id, Switch(reference)))),
+    [
+      span(class="tuzi-status-text", style=git_ref_style, branch.name),
+      ..if git_branch_is_current(branch, info) {
+        [badge(variant=Ghost, "current")]
+      },
+    ],
+    if branch.is_remote() {
+      []
+    } else {
       [
-        git_branch_select(context.entry.id, panel, info, busy, emit),
         @rui.button(
-          variant=Secondary,
-          disabled=disabled ||
-            !selected.map_or(false, branch => {
-              git_branch_can_switch(branch, info)
-            }),
-          title=git_branch_title("git switch", selected, info),
-          on_click=emit(
-            GitEvent(GitRun(context.entry.id, Switch(panel.selected))),
-          ),
-          "Switch",
-        ),
-        @rui.button(
-          variant=Secondary,
-          disabled=disabled ||
-            !selected.map_or(false, branch => git_branch_can_rename(branch)),
+          variant=Ghost,
+          size=Xs,
+          disabled~,
           title="git branch -m",
-          on_click=emit(GitEvent(GitRenameOpen(context.entry.id))),
+          on_click=emit(GitEvent(GitRenameOpen(id, reference))),
           "Rename",
         ),
-        @rui.button(
-          variant=Destructive,
-          disabled=disabled ||
-            !selected.map_or(false, branch => {
-              git_branch_can_delete(branch, info)
-            }),
-          title=git_branch_title("git branch -D", selected, info),
-          on_click=emit(
-            GitEvent(GitRun(context.entry.id, DeleteBranch(panel.selected))),
+        ..git_delete_buttons(
+          id,
+          "branch " + branch.name,
+          disabled || !git_branch_can_delete(branch, info),
+          (
+            DeleteBranch(reference),
+            git_branch_title("git branch -d", branch, info),
           ),
-          "Delete",
+          (
+            ForceDeleteBranch(reference),
+            git_branch_title("git branch -D", branch, info),
+          ),
+          emit,
         ),
-      ],
-    ),
-    div(
-      style=[
-        "display: grid", "grid-template-columns: repeat(auto-fit, minmax(min(100%, 120px), 1fr))",
-        "gap: 8px",
-      ],
-      [
-        @rui.button(
-          variant=Outline,
-          disabled~,
-          style=["min-width: 0"],
-          title="Pull changes from the configured upstream (fast-forward only)",
-          on_click=emit(GitEvent(GitRun(context.entry.id, Pull))),
-          "↓ Pull",
-        ),
-        @rui.button(
-          variant=Outline,
-          disabled~,
-          style=["min-width: 0"],
-          title="Push changes to the configured remote",
-          on_click=emit(GitEvent(GitRun(context.entry.id, Push))),
-          "↑ Push",
-        ),
-        @rui.button(
-          variant=Outline,
-          disabled~,
-          style=["min-width: 0"],
-          title="git remote prune origin",
-          on_click=emit(GitEvent(GitRun(context.entry.id, Prune))),
-          "* Prune",
-        ),
-      ],
-    ),
-  ])
+      ]
+    },
+  )
 }

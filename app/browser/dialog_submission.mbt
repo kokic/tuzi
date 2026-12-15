@@ -74,7 +74,7 @@ fn Dialog::file_operations(
     | Info(_)
     | GitInfo(_)
     | GitRenameInput(..)
-    | RemoveWorktreeConfirm(..) => return None
+    | GitConfirm(..) => return None
   }
   Some(operations)
 }
@@ -93,8 +93,15 @@ fn Model::submit_dialog(
     GitInfo(context) => return model.submit_info_link(context.entry, emit)
     GitRenameInput(context~, reference~, input~) =>
       return model.submit_git_rename(context, reference, input, emit)
-    RemoveWorktreeConfirm(context~, worktree~) =>
-      return model.submit_worktree_removal(context, worktree, emit)
+    GitConfirm(context~, operation~, ..) => {
+      guard model.git_idle(context) else { return (model, @rabbita.none) }
+      return model.submit_git_dialog_task(
+        context,
+        operation,
+        restore=model.dialog,
+        emit,
+      )
+    }
     _ => ()
   }
   let operations = model.dialog.file_operations(new_entry_kind) catch {

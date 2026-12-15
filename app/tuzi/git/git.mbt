@@ -4,6 +4,8 @@ using @uniform_path {type Path}
 ///|
 pub suberror GitError {
   GitMissing
+  OperationBlocked(String)
+  BranchChanged
   InvalidGitPath(Path)
   InvalidLocalReference(String)
   InvalidSwitchReference(String)
@@ -19,6 +21,8 @@ pub extend GitError with Show::{to_string, output}
 pub impl Show for GitError with fn to_string(self) {
   match self {
     GitMissing => "Install Git to enable this operation"
+    OperationBlocked(reason) => reason
+    BranchChanged => "The selected branch is no longer current"
     InvalidGitPath(_) => "Expected a .git file or directory"
     InvalidLocalReference(_) => "Expected a local branch reference"
     InvalidSwitchReference(_) => "Expected a local or remote branch reference"
@@ -34,11 +38,14 @@ pub impl Show for GitError with fn to_string(self) {
 }
 
 ///|
-async fn git_command(arguments : Array[String]) -> (Int32, String, String) {
+async fn git_command(
+  arguments : Array[String],
+  stdin~ : @process.ProcessInput = Empty,
+) -> (Int32, String, String) {
   let output = @process.run(
     "git",
     arguments,
-    stdin=Empty,
+    stdin~,
     stdout=Collect,
     stderr=Collect,
     extra_env={ "GIT_TERMINAL_PROMPT": "0", "GCM_INTERACTIVE": "Never" },
@@ -54,10 +61,16 @@ async fn git_command(arguments : Array[String]) -> (Int32, String, String) {
 async fn checked_git(
   directory : Path,
   arguments : Array[String],
+  stdin~ : @process.ProcessInput = Empty,
+  allow_missing~ : Bool = false,
 ) -> (String, String) {
   let (code, stdout, stderr) = git_command(
     ["-C", directory.to_native(), "-c", "color.ui=false", ..arguments],
+    stdin~,
   )
+  if allow_missing && code == 1 {
+    return ("", "")
+  }
   guard code == 0 else { raise CommandFailed(code~, stdout~, stderr~) }
   (stdout, stderr)
 }
@@ -82,29 +95,31 @@ pub async fn read_git_info(path : Path) -> @shared.GitInfo {
     }
     branches.push({ reference: reference.to_owned(), name: name.to_owned(), })
   }
-  let (code, current, stderr) = git_command([
-    "-C",
-    directory.to_native(),
-    "symbolic-ref",
-    "--quiet",
-    "--short",
-    "HEAD",
-  ])
-  guard code == 0 || code == 1 else {
-    raise CommandFailed(code~, stdout=current, stderr~)
-  }
+  let current = current_branch(directory)
   {
     available: true,
-    current: current.trim().to_owned(),
+    current: current.unwrap_or(""),
     branches,
     worktrees: read_worktrees(directory),
   }
 }
 
 ///|
+async fn current_branch(directory : Path) -> String? {
+  let (head, _) = checked_git(
+    directory,
+    ["symbolic-ref", "--quiet", "HEAD"],
+    allow_missing=true,
+  )
+  @shared.local_branch_name(head.trim().to_owned())
+}
+
+///|
 /// Reads the worktrees registered for the repository checked out at `directory`.
 async fn read_worktrees(directory : Path) -> Array[@shared.GitWorktree] {
-  let (output, _) = checked_git(directory, ["worktree", "list", "--porcelain"])
+  let (output, _) = checked_git(directory, [
+    "worktree", "list", "--porcelain", "-z",
+  ])
   parse_worktree_list(output, current_worktree_path(directory))
 }
 
@@ -121,7 +136,7 @@ async fn current_worktree_path(directory : Path) -> String {
     _ => return ""
   }
   guard code == 0 else { return "" }
-  stdout.trim().to_owned()
+  stdout.strip_suffix("\n").map_or(stdout, path => path.to_owned())
 }
 
 ///|
@@ -129,25 +144,10 @@ fn parse_worktree_list(
   output : String,
   current : String,
 ) -> Array[@shared.GitWorktree] {
-  let blocks : Array[String] = []
-  let lines : Array[String] = []
-  for line in output.split("\n") {
-    let line = line.trim()
-    if line.is_empty() {
-      if !lines.is_empty() {
-        blocks.push(lines.join("\n"))
-        lines.clear()
-      }
-    } else {
-      lines.push(line.to_owned())
-    }
-  }
-  if !lines.is_empty() {
-    blocks.push(lines.join("\n"))
-  }
   let worktrees : Array[@shared.GitWorktree] = []
-  for index, block in blocks {
-    if parse_worktree_block(block, index, current) is Some(worktree) {
+  for block in output.split("\u0000\u0000") {
+    if parse_worktree_block(block.to_owned(), worktrees.length(), current)
+      is Some(worktree) {
       worktrees.push(worktree)
     }
   }
@@ -160,12 +160,12 @@ fn parse_worktree_block(
   index : Int32,
   current : String,
 ) -> @shared.GitWorktree? {
-  let lines = block.split("\n").filter(line => !line.is_empty()).to_array()
+  let lines = block.split("\u0000").to_array()
   let field = prefix => {
     lines
     .iter()
     .find_first(line => line.has_prefix(prefix))
-    .map(line => line[prefix.length():].trim().to_owned())
+    .map(line => line[prefix.length():].to_owned())
   }
   guard field("worktree ") is Some(path) else { return None }
   Some({

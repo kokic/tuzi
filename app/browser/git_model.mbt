@@ -2,10 +2,10 @@
 priv enum GitMsg {
   GitRefresh(Int32)
   GitLoaded(Int32, Int32, Result[@tuzi.GitInfo, RequestFailure])
-  GitSelectBranch(Int32, String)
   GitRun(Int32, GitOperation)
-  GitRenameOpen(Int32)
-  GitWorktreeRemoveOpen(Int32, Path)
+  GitRenameOpen(Int32, String)
+  GitWorktreeOpen(Int32, Path)
+  GitWorktreeLoaded(Int32, Int32, Path, Result[Entry, RequestFailure])
 }
 
 ///|
@@ -21,13 +21,12 @@ priv struct GitPanel {
   info : @tuzi.GitInfo?
   loading : Bool
   request_id : Int32
-  selected : String
   error : String
 }
 
 ///|
 fn GitPanel::initialize() -> GitPanel {
-  { info: None, loading: true, request_id: 0, selected: "", error: "", }
+  { info: None, loading: true, request_id: 0, error: "", }
 }
 
 ///|
@@ -36,20 +35,7 @@ fn GitPanel::receive(
   result : Result[@tuzi.GitInfo, RequestFailure],
 ) -> GitPanel {
   match result {
-    Ok(info) =>
-      {
-        ..self,
-        info: Some(info),
-        loading: false,
-        error: "",
-        selected: if info.branches.any(branch => {
-            branch.reference == self.selected
-          }) {
-          self.selected
-        } else {
-          ""
-        },
-      }
+    Ok(info) => { ..self, info: Some(info), loading: false, error: "", }
     Err(error) => { ..self, loading: false, error: error.message(), }
   }
 }

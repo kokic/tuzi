@@ -21,7 +21,7 @@ fn dialog_view(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
       GitInfo(context) =>
         git_info_dialog(context, model.jobs, emit, error=model.dialog_error)
       DeleteConfirm(directory~, names~) =>
-        delete_confirm_dialog(
+        destructive_confirm_dialog(
           "Delete \{names.length()} item(s)?",
           "The selected files and directories will be permanently deleted, including directory contents.",
           names.map(name => {
@@ -30,7 +30,7 @@ fn dialog_view(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
           emit,
         )
       BookmarkDeleteConfirm(path~, ..) =>
-        delete_confirm_dialog(
+        destructive_confirm_dialog(
           "Delete bookmark?",
           "Only the bookmark will be removed. The directory and its files will be kept.",
           [("Bookmarked directory", path.to_string())],
@@ -61,20 +61,16 @@ fn dialog_view(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
         new_entry_dialog(input, model.dialog_error, emit)
       GitRenameInput(input~, ..) =>
         name_input("Rename branch", "New branch name:", input)
-      RemoveWorktreeConfirm(context~, worktree~) =>
-        delete_confirm_dialog(
-          "Delete worktree?",
-          if worktree.prunable {
-            "The worktree directory is already gone. Removing it drops the leftover Git registration; the branch itself is kept."
-          } else {
-            "The worktree directory is removed from disk with all of its files, including uncommitted changes. The branch itself is kept."
-          },
+      GitConfirm(context~, action~, target~, description~, ..) =>
+        destructive_confirm_dialog(
+          "\{action}?",
+          description,
           [
-            ("Branch", git_worktree_branch_label(worktree)),
-            ("Worktree", worktree.path.to_string()),
+            ("Target", target),
             ("Repository", context.entry.path.dirname().to_string()),
           ],
           emit,
+          action~,
           error=model.dialog_error,
         )
     }
@@ -82,11 +78,12 @@ fn dialog_view(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
 }
 
 ///|
-fn delete_confirm_dialog(
+fn destructive_confirm_dialog(
   title : String,
   description : String,
   items : Array[(String, String)],
   emit : Emit[Msg],
+  action~ : String = "Delete",
   error~ : String = "",
 ) -> Html {
   modal(
@@ -99,7 +96,7 @@ fn delete_confirm_dialog(
       } else {
         [
           @rui.alert(variant=Destructive, [
-            @rui.alert_title("Delete failed"),
+            @rui.alert_title("\{action} failed"),
             @rui.alert_description(task_output_view(error)),
           ]),
         ]
@@ -125,7 +122,7 @@ fn delete_confirm_dialog(
           ),
         ),
       ),
-      dialog_footer(emit, "Delete", Destructive),
+      dialog_footer(emit, action, Destructive),
     ],
   )
 }

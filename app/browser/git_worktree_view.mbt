@@ -1,12 +1,10 @@
 ///|
 fn git_worktree_controls(
-  context : GitContext,
-  panel : GitPanel,
+  id : Int32,
   info : @tuzi.GitInfo,
-  busy : Bool,
+  disabled : Bool,
   emit : Emit[Msg],
 ) -> Html {
-  let disabled = panel.loading || busy
   div(class="tuzi-section", style=["padding-top: 12px", "gap: 8px"], [
     div(class="tuzi-section-header", [
       p(class="tuzi-section-title", "Worktrees"),
@@ -19,7 +17,7 @@ fn git_worktree_controls(
         size=Sm,
         disabled~,
         title="git worktree prune",
-        on_click=emit(GitEvent(GitRun(context.entry.id, PruneWorktrees))),
+        on_click=emit(GitEvent(GitRun(id, PruneWorktrees))),
         "Prune stale",
       ),
     ]),
@@ -31,7 +29,7 @@ fn git_worktree_controls(
         .map(worktree => {
           (
             worktree.path.to_string(),
-            git_worktree_item(context, worktree, disabled, emit),
+            git_worktree_item(id, worktree, disabled, emit),
           )
         }),
       ),
@@ -41,46 +39,45 @@ fn git_worktree_controls(
 
 ///|
 fn git_worktree_item(
-  context : GitContext,
+  id : Int32,
   worktree : @tuzi.GitWorktree,
   disabled : Bool,
   emit : Emit[Msg],
 ) -> Html {
-  @rui.item(
-    variant=ItemDefault,
-    attrs=@html.Attrs::build().role("listitem"),
-    style=["flex-wrap: nowrap", "padding: 6px 10px"],
+  let path = worktree.path
+  let branch = git_worktree_branch_label(worktree)
+  let title = git_worktree_remove_title(worktree)
+  git_row(
+    disabled=disabled || worktree.current || worktree.bare || worktree.prunable,
+    title="\{branch}\n\{path}",
+    on_click=emit(GitEvent(GitWorktreeOpen(id, path))),
     [
-      @rui.item_content([
-        @rui.item_title(
-          [
-            span(
-              class="tuzi-status-text",
-              title=worktree.path.to_string() +
-                "\nBranch: " +
-                git_worktree_branch_label(worktree),
-              worktree.label(),
-            ),
-            ..git_worktree_badges(worktree),
-          ],
-        ),
-      ]),
-      @rui.item_actions(style=["flex-shrink: 0"], [
-        @rui.button(
-          variant=Destructive,
-          size=Sm,
-          disabled=disabled || !worktree.can_remove(),
-          title=git_worktree_remove_title(worktree),
-          attrs=@html.Attrs::build().aria_label(
-            "Delete worktree \{worktree.path}",
-          ),
-          on_click=emit(
-            GitEvent(GitWorktreeRemoveOpen(context.entry.id, worktree.path)),
-          ),
-          "Delete",
-        ),
-      ]),
+      span(class="tuzi-status-text", style=git_ref_style, branch),
+      ..git_worktree_badges(worktree),
+      span(
+        class="tuzi-status-text",
+        style=[
+          ..git_ref_style, "flex-basis: 100%", "text-align: left", "color: var(--rui-muted-foreground)",
+        ],
+        title=path.to_string(),
+        path.to_string(),
+      ),
     ],
+    git_delete_buttons(
+      id,
+      "worktree \{path}",
+      disabled || !worktree.can_remove(),
+      (RemoveWorktree(path), title),
+      (
+        ForceRemoveWorktree(path),
+        if worktree.can_remove() {
+          "git worktree remove --force"
+        } else {
+          title
+        },
+      ),
+      emit,
+    ),
   )
 }
 

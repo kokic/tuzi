@@ -76,12 +76,14 @@ fn api_failure(error : Error) -> @shared.ApiFailure {
     @git.GitBusy =>
       (Busy, "A Git operation is already running for this repository")
     @git.GitMissing as error => (GitUnavailable, Show::to_string(error))
+    @git.OperationBlocked(reason) => (InvalidRequest, reason)
     @git.InvalidGitPath(_)
     | @git.InvalidLocalReference(_)
     | @git.InvalidSwitchReference(_) as error =>
       (InvalidRequest, Show::to_string(error))
     @git.WorktreeNotFound(_) as error => (NotFound, Show::to_string(error))
-    @git.WorktreeInUse(_) as error => (Conflict, Show::to_string(error))
+    @git.BranchChanged | @git.WorktreeInUse(_) as error =>
+      (Conflict, Show::to_string(error))
     @git.CommandFailed(..) as error => (GitFailed, Show::to_string(error))
     @async_io.ReaderError::TransportError(cause, ..)
     | @async_io.WriterError::TransportError(cause, ..) =>

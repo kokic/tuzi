@@ -31,10 +31,9 @@ fn git_branch_can_rename(branch : @tuzi.GitBranch) -> Bool {
 ///|
 fn git_branch_title(
   action : String,
-  branch : @tuzi.GitBranch?,
+  branch : @tuzi.GitBranch,
   info : @tuzi.GitInfo,
 ) -> String {
-  guard branch is Some(branch) else { return action }
   guard info.worktree_for_branch(branch.reference) is Some(worktree) else {
     return action
   }
@@ -42,7 +41,11 @@ fn git_branch_title(
 }
 
 ///|
-fn Model::open_git_rename(model : Model, id : Int32) -> Model {
+fn Model::open_git_rename(
+  model : Model,
+  id : Int32,
+  reference : String,
+) -> Model {
   guard model.dialog is GitInfo(context) &&
     context.entry.id == id &&
     model.git_idle(context) &&
@@ -52,8 +55,7 @@ fn Model::open_git_rename(model : Model, id : Int32) -> Model {
   guard info.branches
     .iter()
     .find_first(branch => {
-      branch.reference == context.panel.selected &&
-      git_branch_can_rename(branch)
+      branch.reference == reference && git_branch_can_rename(branch)
     })
     is Some(branch) else {
     return model
