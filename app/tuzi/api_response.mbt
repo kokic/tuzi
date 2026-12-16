@@ -88,6 +88,8 @@ fn api_failure(error : Error) -> @shared.ApiFailure {
     @async_io.ReaderError::TransportError(cause, ..)
     | @async_io.WriterError::TransportError(cause, ..) =>
       return api_failure(cause)
+    @fsops.FileError::DestinationExists(_) as error =>
+      (Conflict, Show::to_string(error))
     @os_error.OsError(AlreadyExists, ..) as error =>
       (Conflict, error.to_string())
     @os_error.OsError(AccessDenied, ..) as error =>

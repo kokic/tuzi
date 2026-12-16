@@ -16,7 +16,15 @@ async fn rename_path(from : Path, to : Path) -> Unit {
   guard !(@async_fs.kind(source, follow_symlink=false) is SymLink) else {
     raise FileError::UnsupportedEntry(source)
   }
-  @async_fs.rename(source, to.to_native(), replace=false)
+  let target = to.to_native()
+  // exFAT lacks atomic no-replace rename. Another writer can race this check.
+  try @async_fs.kind(target, follow_symlink=false) catch {
+    @os_error.OsError(NotFound, ..) =>
+      @async_fs.rename(source, target, replace=true)
+    error => raise error
+  } noraise {
+    _ => raise FileError::DestinationExists(to)
+  }
 }
 
 ///|
