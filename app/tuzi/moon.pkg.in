@@ -1,0 +1,33 @@
+options(
+  "allow-experimental-packages": true,
+  link: { "native": { "cc-link-flags": @WARREN_LINK_FLAGS@ } },
+)
+
+import {
+  "moonbit-community/bundle",
+  "moonbitlang/core/archive/zip",
+  "kokic/tuzi" @shared,
+  "kokic/tuzi/app/tuzi/fsops",
+  "kokic/tuzi/app/tuzi/archive",
+  "kokic/tuzi/app/tuzi/opener",
+  "kokic/tuzi/app/tuzi/git",
+  "kokic/uniform-path" @uniform_path,
+  "moonbitlang/core/async/fs" @async_fs,
+  "moonbitlang/core/async/io" @async_io,
+  "moonbitlang/core/async/os_error",
+  "moonbitlang/moonback",
+  "moonbitlang/moonback/middlewares/unstable_static" @static,
+  "moonbitlang/core/async",
+  "moonbitlang/core/async/aqueue",
+  "moonbitlang/core/async/stdio",
+  "moonbitlang/core/argparse",
+  "moonbitlang/core/env",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/json",
+  "moonbitlang/core/string",
+  "moonbitlang/core/path",
+}
+
+supported_targets = "native"
+
+pkgtype(kind: "executable")

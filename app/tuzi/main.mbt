@@ -28,7 +28,9 @@ async fn main {
   let config = parse_server_config(cmd, openers.registry)
   let headless = cmd.flags.get("headless").unwrap_or(false)
   let log = !cmd.flags.get("silent").unwrap_or(false)
-  let resources = static_resources()
+  let assets = @bundle.open_self()
+  defer (if assets is Some(files) { files.close() })
+  let resources = static_resources(assets)
   let tasks = TaskService::new()
   @async.with_task_group(group => {
     let app = @moonback.App(
@@ -48,19 +50,20 @@ async fn main {
 }
 
 ///|
-fn static_resources() -> @moonback.Middleware raise @path.ResolveError {
-  let assets = warren_assets()
-  if assets.is_empty() {
-    let root = {
-      guard @env.get_env_var("WARREN_DIST") is Some(root) else {
-        @path.Path(@env.args()[0]).resolve().dirname().to_string()
-      }
-      root
-    }
-    @static.new(root~, rewrite_trailing_slash_index=true)
-  } else {
-    @static.from_assets(assets, rewrite_trailing_slash_index=true)
+fn static_resources(
+  assets : @bundle.Bundle?,
+) -> @moonback.Middleware raise @path.ResolveError {
+  if assets is Some(files) {
+    return @static.from_reader(
+      path => files.read(path),
+      rewrite_trailing_slash_index=true,
+    )
   }
+  let root = match @env.get_env_var("WARREN_DIST") {
+    Some(root) => root
+    None => @path.Path(@env.args()[0]).resolve().dirname().to_string()
+  }
+  @static.new(root~, rewrite_trailing_slash_index=true)
 }
 
 ///|

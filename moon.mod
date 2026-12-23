@@ -3,9 +3,10 @@ name = "kokic/tuzi"
 version = "0.5.3"
 
 import {
-  "moonbit-community/rabbita@0.18.0",
+  "moonbit-community/bundle@0.1.0",
+  "moonbit-community/rabbita@0.20.0",
   "moonbit-community/rui@0.5.4",
-  "moonbitlang/moonback@0.9.0",
+  "moonbitlang/moonback@0.10.0",
   "kokic/uniform-path@0.2.0",
   "kokic/katex-parser@0.8.0",
 }

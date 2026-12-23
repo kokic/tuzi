@@ -3,6 +3,7 @@ options(
 )
 
 import {
+  "moonbit-community/bundle",
   "moonbitlang/core/archive/zip",
   "kokic/tuzi" @shared,
   "kokic/tuzi/app/tuzi/fsops",
