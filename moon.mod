@@ -1,6 +1,6 @@
 name = "kokic/tuzi"
 
-version = "0.5.3"
+version = "0.5.4"
 
 import {
   "moonbit-community/bundle@0.1.0",
