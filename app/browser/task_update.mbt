@@ -71,10 +71,11 @@ fn Model::receive_tasks(model : Model, snapshot : @tuzi.TaskSnapshot) -> Model {
   let (jobs, changed) = model.jobs.receive(snapshot)
   let restarted = !model.jobs.session.is_empty() &&
     model.jobs.session != jobs.session
-  let model = if restarted && model.dialog is TaskDetails(_) {
-    model.close_dialog()
-  } else {
-    model
+  let model = match model.dialog {
+    TaskDetails(_) if restarted => model.close_dialog()
+    Progress(batch) if restarted && batch.session == model.jobs.session =>
+      model.close_dialog()
+    _ => model
   }
   let affected = path => {
     restarted || changed.any(task => task.affects_listing(path))

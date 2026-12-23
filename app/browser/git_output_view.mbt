@@ -7,7 +7,11 @@ fn git_output_view(panel : GitPanel) -> Html {
     ])
   }
   guard panel.error.is_empty() else { return failure(panel.error) }
-  let title = if panel.loading { "Loading Git information…" } else { "Output" }
+  let title = if panel.loading {
+    "Loading Git information…"
+  } else {
+    "Output"
+  }
   let (label, output, pending) = match panel.task.map(task => task.status) {
     Some(Failed(error)) => return failure(error.message)
     Some(Running) => ("Git operation running…", "Running…", true)

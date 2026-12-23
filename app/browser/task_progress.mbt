@@ -57,12 +57,12 @@ fn ProgressBatch::submitted(
 
 ///|
 fn Model::refresh_progress(model : Model) -> Model {
+  // A receipt from the new server can beat its first websocket snapshot.
   guard model.dialog is Progress(batch) &&
     !batch.session.is_empty() &&
-    !model.jobs.session.is_empty() else {
+    model.jobs.session == batch.session else {
     return model
   }
-  guard model.jobs.session == batch.session else { return model.close_dialog() }
   let completed = Set::from_iter(
     model.jobs.items
     .iter()

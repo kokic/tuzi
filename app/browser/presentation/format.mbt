@@ -52,7 +52,7 @@ pub fn format_timestamp(
   seconds~ : Bool = false,
 ) -> FormattedTimestamp {
   let parts = local_timestamp_parts(sec.to_double(), seconds)
-  { year: parts[0], month_day: parts[1], clock: parts[2] }
+  { year: parts[0], month_day: parts[1], clock: parts[2], }
 }
 
 ///|

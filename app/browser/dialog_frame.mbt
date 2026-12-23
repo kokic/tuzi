@@ -40,9 +40,22 @@ fn modal(
   back? : Cmd,
   prevent_cancel~ : Bool = false,
 ) -> Html {
+  let dismiss = back.unwrap_or(emit(DialogCancel))
   let attrs = @html.Attrs::build()
     .aria_labelledby(DialogTitleId)
     .on_keydown(event => handle_dialog_keyboard_event(event, submit))
+    .on_submit(event => {
+      // Native close is queued. Retire the route before a pending navigation
+      // can complete, but leave ordinary input forms to their own handlers.
+      guard event.target().to_element() is Some(form) &&
+        form.get_attribute("method") == Some("dialog") else {
+        return @rabbita.none
+      }
+      if back is Some(_) {
+        event.prevent_default()
+      }
+      dismiss
+    })
   if description is Some(_) {
     ignore(attrs.aria_describedby(DialogDescriptionId))
   }
@@ -55,13 +68,8 @@ fn modal(
     attrs~,
     closedby?,
     show_close~,
-    on_cancel?=if prevent_cancel { Some(@rabbita.none) } else { None },
-    on_close=_ => {
-      match back {
-        Some(command) => @rabbita.batch([command, show_dialog()])
-        None => emit(DialogCancel)
-      }
-    },
+    on_cancel=if prevent_cancel { @rabbita.none } else { dismiss },
+    on_close=_ => emit(DialogCancel),
     style=[
       "overflow-wrap: anywhere",
       ..match size {

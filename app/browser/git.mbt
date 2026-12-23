@@ -3,46 +3,55 @@ fn git_dialog(
   path : Path,
   jobs : Val[TaskState],
   emit : Emit[Msg],
-  information : (Val[Array[Html]]) -> Val[Html],
+  information : (Val[Array[Html]], Val[Bool]) -> Val[Html],
 ) -> Val[Html] {
-  let (revision, bump) = @rabbita.create_variable(0)
-  let refresh = bump(value => value + 1)
-  let activity = jobs.map2(revision, (jobs, revision) => {
-    let completed = jobs.items
-      .iter()
-      .find_first(task => task.is_git_for(path) && !task.status.is_active())
-    let id = completed.map_or(-1, task => task.id)
-    let task = latest_git_task(jobs.items, path)
-    let busy = jobs.submitting() ||
-      task.map_or(false, task => task.status.is_active())
-    GitActivity::{ key: "\{jobs.session}:\{id}:\{revision}", task, busy, }
-  })
   let (state, send) = @rabbita.create_state_with_input(
-    input=activity,
+    input=jobs,
     init=(_, _) => {
-      (GitState::{ step: Panel, error: "", snapshot: None, }, @rabbita.none)
+      (
+        GitState::{
+          step: Panel,
+          error: "",
+          revision: 0,
+          snapshot: None,
+          load_error: None,
+        },
+        @rabbita.none,
+      )
     },
-    update=(state, activity, msg, send) => {
-      state.update(path, activity, msg, send, emit, refresh)
+    update=(state, jobs, msg, send) => {
+      state.update(path, state.activity(path, jobs), msg, send, emit)
     },
   )
+  let activity = state.map2(jobs, (state, jobs) => state.activity(path, jobs))
   // Keep the disposable request on the view side. Updates can run before the
   // next render, so they check the snapshot key against the live job state.
   let pending = activity.switch_by(by=a => a.key, a => {
     git_info_loading(path, a.key, send)
   })
   let panel = state.map3(activity, pending, (state, activity, pending) => {
-    let loading = pending || state.step is Opening
+    let loading = pending || state.step is Opening(_)
     let disabled = loading || state.step is Submitting || activity.busy
-    let (info, error) = match state.snapshot {
-      Some((_, Ok(info))) =>
-        (Some(info), if state.step is Panel { state.error } else { "" })
-      Some((_, Err(error))) if !pending => (None, error.message())
-      _ => (None, "")
+    let (info, error) = match state.load_error {
+      Some(message) => (None, if pending { "" } else { message })
+      None =>
+        (
+          state.snapshot.map(snapshot => snapshot.1),
+          if state.step is Panel {
+            state.error
+          } else {
+            ""
+          },
+        )
     }
     GitPanel::{ info, error, disabled, loading, task: activity.task, }
   })
-  let page = information(panel.map(panel => git_info_content(panel, send)))
+  let page = information(
+    panel.map(panel => git_info_content(panel, send)),
+    state.map2(jobs, (state, jobs) => {
+      state.step is Opening(_) || jobs.submitting()
+    }),
+  )
   state.view3(panel, page, (state, panel, page) => {
     state.view(path, panel, page, send, emit)
   })
@@ -78,23 +87,33 @@ fn GitState::update(
   msg : GitMsg,
   send : Emit[GitMsg],
   emit : Emit[Msg],
-  refresh : Cmd,
 ) -> (GitState, Cmd) {
   let unchanged = (self, @rabbita.none)
   match (self.step, msg) {
     (_, GitLoaded(key, result)) if key == activity.key =>
-      return ({ ..self, snapshot: Some((key, result)), }, @rabbita.none)
-    (Opening, GitWorktreeLoaded(target, result)) =>
+      return match result {
+        Ok(info) =>
+          (
+            { ..self, snapshot: Some((key, info)), load_error: None, },
+            @rabbita.none,
+          )
+        Err(error) =>
+          ({ ..self, load_error: Some(error.message()), }, @rabbita.none)
+      }
+    (Opening(_), GitWorktreeLoaded(_)) if activity.busy =>
+      return self.show(Panel)
+    (Opening(target), GitWorktreeLoaded(result)) =>
       return match result {
         Ok(entry) => (self, emit(ShowInfo(target, entry)))
         Err(error) => self.show(Panel, error=error.message())
       }
     (Submitting, GitSubmitted(step, result)) =>
       return match result {
-        Err(error) => self.show(step, error~)
-        Ok(_) if activity.task.map_or(false, task => task.status.is_active()) =>
+        Rejected(error) => self.show(step, error~)
+        Unconfirmed(error) => self.show(Panel, error~)
+        Accepted if activity.task.map_or(false, task => task.status.is_active()) =>
           self.show(Panel)
-        Ok(_) => self.show(Panel, cmd=refresh)
+        Accepted => self.refresh(Panel)
       }
     (Rename(_, _) | Confirm(_), GitBack) => return self.show(Panel)
     (Rename(reference, _), GitInput(input)) =>
@@ -102,17 +121,25 @@ fn GitState::update(
     _ => ()
   }
   guard !activity.busy else { return unchanged }
-  if msg is GitRefresh && self.step is Panel {
-    return self.show(Panel, cmd=refresh)
+  if msg is GitRefresh && (self.step is Panel || self.load_error is Some(_)) {
+    return self.refresh(self.step)
   }
-  guard self.snapshot is Some((key, Ok(info))) &&
+  guard self.load_error is None &&
+    self.snapshot is Some((key, info)) &&
     key == activity.key &&
     self.step.valid(info) else {
     return unchanged
   }
   let operation = match (self.step, msg) {
-    (Panel, GitWorktreeOpen(directory)) =>
-      return self.open_worktree(info, directory, send)
+    (Panel, GitWorktreeOpen(directory)) => {
+      guard info.worktrees.any(tree => {
+        tree.path == directory && git_worktree_can_open(tree)
+      }) else {
+        return unchanged
+      }
+      let target = directory.join(Path("./.git"))
+      return self.show(Opening(target), cmd=request_git_worktree(target, send))
+    }
     (Panel, GitRenameOpen(reference)) => {
       guard git_rename_target(info, reference) is Some(branch) else {
         return unchanged
@@ -145,6 +172,11 @@ fn GitState::update(
   let restore = self.step
   let receive = send.map(result => GitSubmitted(restore, result))
   self.show(Submitting, cmd=emit(SubmitGit(path, operation, receive)))
+}
+
+///|
+fn GitState::refresh(self : GitState, step : GitStep) -> (GitState, Cmd) {
+  ({ ..self, step, error: "", revision: self.revision + 1, }, @rabbita.none)
 }
 
 ///|

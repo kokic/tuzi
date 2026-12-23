@@ -7,6 +7,26 @@ fn GitState::view(
   send : Emit[GitMsg],
   emit : Emit[Msg],
 ) -> Html {
+  let back = send(GitBack)
+  if self.step is (Rename(_, _) | Confirm(_)) && self.load_error is Some(error) {
+    let retry = send(GitRefresh)
+    return modal(
+      "Git refresh failed",
+      emit,
+      back~,
+      submit?=if panel.disabled { None } else { Some(retry) },
+      [
+        @rui.alert(variant=Destructive, [
+          @rui.alert_description(task_output_view(error)),
+        ]),
+        dialog_confirm_footer_view(
+          label=if panel.loading { "Refreshing…" } else { "Retry" },
+          on_confirm=retry,
+          disabled=panel.disabled,
+        ),
+      ],
+    )
+  }
   let stale = panel.info is Some(info) && !self.step.valid(info)
   let disabled = panel.disabled || panel.info is None || stale
   let error = if stale {
@@ -17,9 +37,8 @@ fn GitState::view(
     self.error
   }
   let submit = send(GitSubmit)
-  let back = send(GitBack)
   match self.step {
-    Panel | Opening | Submitting => page
+    Panel | Opening(_) | Submitting => page
     Rename(_, input) =>
       modal(
         "Rename branch",

@@ -47,7 +47,7 @@ priv enum Msg {
   FollowLink(OpenTarget, String?)
   ShowInfo(Path, Entry)
   SubmitFiles(Array[FileOperation], Emit[String]?)
-  SubmitGit(Path, GitOperation, Emit[Result[Unit, String]])
+  SubmitGit(Path, GitOperation, Emit[SubmissionOutcome])
   TaskEvent(TaskMsg)
   ActivityOpen
   FilterFocus(PaneSide, Bool)

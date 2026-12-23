@@ -46,7 +46,7 @@ fn git_worktree_item(
   let branch = git_worktree_branch_label(worktree)
   let title = git_worktree_remove_title(worktree)
   git_row(
-    disabled=disabled || worktree.current || worktree.bare || worktree.prunable,
+    disabled=disabled || !git_worktree_can_open(worktree),
     title="\{branch}\n\{path}",
     on_click=send(GitWorktreeOpen(path)),
     [

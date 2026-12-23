@@ -5,18 +5,18 @@ priv enum GitMsg {
   GitRun(GitOperation)
   GitRenameOpen(String)
   GitWorktreeOpen(Path)
-  GitWorktreeLoaded(Path, Result[Entry, RequestFailure])
+  GitWorktreeLoaded(Result[Entry, RequestFailure])
   GitInput(String)
   GitBack
   GitSubmit
-  GitSubmitted(GitStep, Result[Unit, String])
+  GitSubmitted(GitStep, SubmissionOutcome)
 }
 
 ///|
 #derive(Eq)
 priv enum GitStep {
   Panel
-  Opening
+  Opening(Path)
   Submitting
   Rename(String, String)
   Confirm(GitConfirmation)
@@ -44,7 +44,9 @@ priv struct GitActivity {
 priv struct GitState {
   step : GitStep
   error : String
-  snapshot : (String, Result[@tuzi.GitInfo, RequestFailure])?
+  revision : Int32
+  snapshot : (String, @tuzi.GitInfo)?
+  load_error : String?
 }
 
 ///|
@@ -55,6 +57,42 @@ priv struct GitPanel {
   loading : Bool
   disabled : Bool
   task : Task?
+}
+
+///|
+fn GitState::activity(
+  self : GitState,
+  path : Path,
+  jobs : TaskState,
+) -> GitActivity {
+  // Branches and worktree registrations are shared, but the output history
+  // shown when idle belongs to the worktree the user opened.
+  fn related(task : Task) -> Bool {
+    guard task.kind is Git(request) else { return false }
+    if request.path == path {
+      return true
+    }
+    guard self.snapshot is Some((_, info)) else { return false }
+    let directory = request.path.dirname()
+    info.worktrees.any(tree => tree.path == directory)
+  }
+  let completed = jobs.items
+    .iter()
+    .find_first(task => !task.status.is_active() && related(task))
+  let active = jobs.items
+    .iter()
+    .find_first(task => task.status.is_active() && related(task))
+  let id = completed.map_or(-1, task => task.id)
+  let task = if active is Some(_) {
+    active
+  } else {
+    latest_git_task(jobs.items, path)
+  }
+  {
+    key: "\{jobs.session}:\{id}:\{self.revision}",
+    task,
+    busy: jobs.submitting() || active is Some(_),
+  }
 }
 
 ///|
@@ -75,6 +113,6 @@ fn GitStep::valid(self : GitStep, info : @tuzi.GitInfo) -> Bool {
     Confirm(confirm) =>
       git_confirmation(info, confirm.operation) == Some(confirm)
     Panel => true
-    Opening | Submitting => false
+    Opening(_) | Submitting => false
   }
 }

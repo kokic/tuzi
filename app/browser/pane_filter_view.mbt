@@ -8,36 +8,39 @@ fn Model::entry_details_view(model : Model, pane : Pane) -> Html {
   let left = model.panes.0.current.visible_entries.length()
   let right = model.panes.1.current.visible_entries.length()
 
-  div(class="entry-details", [
-    div(class="tuzi-entry-counts", [
-      span(
-        class=if model.active == Left {
-          "tuzi-count is-active"
-        } else {
-          "tuzi-count"
-        },
-        "\{left}",
-      ),
-      span("·"),
-      span(
-        class=if model.active == Right {
-          "tuzi-count is-active"
-        } else {
-          "tuzi-count"
-        },
-        "\{right}",
-      ),
-      span("items"),
-    ]),
-    ..if !info.is_empty() {
-      [
-        span(class="tuzi-status-text tuzi-entry-summary", title=info, [
-          span(class="tuzi-entry-separator", "·"),
-          span(class="tuzi-entry-summary-text", info),
-        ]),
-      ]
-    },
-  ])
+  div(
+    class="entry-details",
+    [
+      div(class="tuzi-entry-counts", [
+        span(
+          class=if model.active == Left {
+            "tuzi-count is-active"
+          } else {
+            "tuzi-count"
+          },
+          "\{left}",
+        ),
+        span("·"),
+        span(
+          class=if model.active == Right {
+            "tuzi-count is-active"
+          } else {
+            "tuzi-count"
+          },
+          "\{right}",
+        ),
+        span("items"),
+      ]),
+      ..if !info.is_empty() {
+        [
+          span(class="tuzi-status-text tuzi-entry-summary", title=info, [
+            span(class="tuzi-entry-separator", "·"),
+            span(class="tuzi-entry-summary-text", info),
+          ]),
+        ]
+      },
+    ],
+  )
 }
 
 ///|
@@ -55,15 +58,9 @@ fn pane_filter_view(
   @rui.input_group(
     class="tuzi-filter-group",
     style=[
-      "height: 24px",
-      "min-height: 24px",
-      "border: 0",
-      "border-bottom: 1px solid var(--tuzi-divider-color)",
-      "background: transparent",
-      "--rui-control-shadow: none",
-      "--rui-control-border: transparent",
-      "--rui-input-group-height: 24px",
-      "--rui-input-group-control-height: 24px",
+      "height: 24px", "min-height: 24px", "border: 0", "border-bottom: 1px solid var(--tuzi-divider-color)",
+      "background: transparent", "--rui-control-shadow: none", "--rui-control-border: transparent",
+      "--rui-input-group-height: 24px", "--rui-input-group-control-height: 24px",
     ],
     [
       @rui.input_group_addon(

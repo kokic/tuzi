@@ -4,9 +4,11 @@ fn progress_dialog(
   jobs : TaskState,
   emit : Emit[Msg],
 ) -> Html {
-  let statuses = Map::from_iter(
-    jobs.items.iter().map(task => (task.id, task.status)),
-  )
+  let statuses = if jobs.session == batch.session {
+    Map::from_iter(jobs.items.iter().map(task => (task.id, task.status)))
+  } else {
+    {}
+  }
   let needs_attention = batch.error is Some(_) ||
     batch.items.any(item => {
       match item.state {
@@ -24,6 +26,10 @@ fn progress_dialog(
           statuses.get(id).map_or(true, status => status.is_active())
       }
     })
+  let mismatch = active &&
+    !batch.session.is_empty() &&
+    !jobs.session.is_empty() &&
+    batch.session != jobs.session
   let interrupted = active &&
     !batch.session.is_empty() &&
     !jobs.sync_error.is_empty()
@@ -32,6 +38,7 @@ fn progress_dialog(
     Some(Unconfirmed(_)) => "Submission not confirmed"
     None if !active => "Finished"
     None if interrupted => "Reconnecting…"
+    None if mismatch => "Task status unavailable"
     None => "In progress"
   }
   let rows = batch.items.map(item => {
@@ -49,6 +56,7 @@ fn progress_dialog(
                 statuses,
                 description,
                 interrupted~,
+                mismatch~,
               ),
             ),
           ]
@@ -63,13 +71,21 @@ fn progress_dialog(
     [
       ..if interrupted {
         [task_error_view(title, jobs.sync_error)]
+      } else if mismatch {
+        [
+          task_error_view(
+            title, "The task belongs to a different server session. Check Activity before trying again.",
+          ),
+        ]
+      } else {
+        []
       },
       ..batch.error.map_or([], error => {
         [task_error_view(title, error.submission_message())]
       }),
       @rui.scroll_area(@rui.item_group(rows)),
       dialog_close_footer_view(
-        label=if needs_attention { "Close" } else { "Hide" },
+        label=if needs_attention || mismatch { "Close" } else { "Hide" },
       ),
     ],
   )
@@ -81,10 +97,13 @@ fn progress_state_view(
   statuses : Map[Int32, TaskStatus],
   description : String,
   interrupted~ : Bool,
+  mismatch~ : Bool,
 ) -> Html {
   match state {
     Rejected(error) => task_error_view("Submission rejected", error.message)
     Submitting => @rui.spinner(label="Submitting…")
+    Tracking(_) if mismatch && !interrupted =>
+      badge(variant=Secondary, "Unavailable")
     Tracking(id) =>
       match statuses.get(id) {
         status if interrupted &&

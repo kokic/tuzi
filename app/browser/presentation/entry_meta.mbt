@@ -56,15 +56,18 @@ pub fn entry_time_view(entry : Entry) -> Html {
     span(class="entry-meta entry-time", "Unavailable")
   }
   let formatted = format_timestamp(time)
-  span(class="entry-meta entry-time", [
-    ..if formatted.year.length() == 4 {
-      [
-        span(class="entry-century", formatted.year[:2].to_owned()),
-        span(formatted.year[2:].to_owned()),
-      ]
-    } else {
-      [span(formatted.year)]
-    },
-    span("-\{formatted.month_day} \{formatted.clock}"),
-  ])
+  span(
+    class="entry-meta entry-time",
+    [
+      ..if formatted.year.length() == 4 {
+        [
+          span(class="entry-century", formatted.year[:2].to_owned()),
+          span(formatted.year[2:].to_owned()),
+        ]
+      } else {
+        [span(formatted.year)]
+      },
+      span("-\{formatted.month_day} \{formatted.clock}"),
+    ],
+  )
 }

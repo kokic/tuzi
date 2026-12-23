@@ -25,15 +25,9 @@ fn information_dialog(
     Val::constant(@html.nothing)
   }
   let git = entry.name == ".git"
-  fn information(panel : Val[Array[Html]]) -> Val[Html] {
+  fn information(panel : Val[Array[Html]], busy : Val[Bool]) -> Val[Html] {
     if entry.is_link() {
-      context.link_dialog(
-        preview,
-        panel,
-        jobs.map(jobs => jobs.submitting()),
-        emit,
-        tall=git,
-      )
+      context.link_dialog(preview, panel, busy, emit, tall=git)
     } else {
       let fields = context.fields_view(emit, [])
       preview.view2(panel, (preview, content) => {
@@ -44,6 +38,6 @@ fn information_dialog(
   if git {
     git_dialog(path, jobs, emit, information)
   } else {
-    information(Val::constant([]))
+    information(Val::constant([]), jobs.map(jobs => jobs.submitting()))
   }
 }

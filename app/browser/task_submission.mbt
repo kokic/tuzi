@@ -1,13 +1,28 @@
 ///|
 // Only a definite rejection permits returning to the editor. A lost HTTP
 // response can mean that the server is already executing the operation.
-fn submission_rejected(
+fn submission_outcome(
   result : Result[@tuzi.TaskSubmission, RequestFailure],
-) -> Bool {
+) -> (SubmissionOutcome, String) {
   match result {
-    Ok(submission) => submission.results.all(item => item is Failure(_))
-    Err(Rejected(_)) => true
-    Err(Unconfirmed(_)) => false
+    Err(Unconfirmed(_) as failure) => {
+      let message = failure.submission_message()
+      (Unconfirmed(message), message)
+    }
+    Err(Rejected(error)) => (Rejected(error.message), error.message)
+    Ok(submission) => {
+      let errors = submission.results.filter_map(item => match item {
+        Success(_) => None
+        Failure(error) => Some(error.message)
+      })
+      let message = errors.join("\n")
+      let outcome : SubmissionOutcome = if errors.length() == submission.results.length() {
+        Rejected(message)
+      } else {
+        Accepted
+      }
+      (outcome, message)
+    }
   }
 }
 
@@ -60,14 +75,14 @@ fn Model::submit_git(
   model : Model,
   path : Path,
   operation : GitOperation,
-  receive : Emit[Result[Unit, String]],
+  receive : Emit[SubmissionOutcome],
   emit : Emit[Msg],
 ) -> (Model, Cmd) {
   guard !model.jobs.submitting() &&
     !model.jobs.items.any(task => {
       task.is_git_for(path) && task.status.is_active()
     }) else {
-    return (model, receive(Err("Another operation is in progress")))
+    return (model, receive(Rejected("Another operation is in progress")))
   }
   model.submit_tasks([Git({ path, operation, })], Git, Git(receive), emit)
 }
@@ -88,7 +103,7 @@ fn Model::submit_tasks(
     ) => {
       let result = match result {
         Ok(submission) if submission.results.length() != count =>
-          Err(Unconfirmed("Unexpected number of submission results"))
+          Err(RequestFailure::Unconfirmed("Unexpected number of submission results"))
         _ => result
       }
       emit(TaskEvent(TasksSubmitted(context, result)))
@@ -102,32 +117,11 @@ fn Model::finish_submission(
   context : SubmissionContext,
   result : Result[@tuzi.TaskSubmission, RequestFailure],
 ) -> (Model, Cmd) {
-  let submit_error = match result {
-    Ok(submission) =>
-      submission.results
-      .filter_map(item => {
-        match item {
-          Success(_) => None
-          Failure(error) => Some(error.message)
-        }
-      })
-      .join("\n")
-    Err(error) => error.submission_message()
-  }
+  let (outcome, submit_error) = submission_outcome(result)
   let pending = model.jobs.pending
   let model = { ..model, jobs: { ..model.jobs, pending: Idle, submit_error, }, }
   match context {
-    Git(receive) =>
-      (
-        model,
-        receive(
-          if submission_rejected(result) {
-            Err(submit_error)
-          } else {
-            Ok(())
-          },
-        ),
-      )
+    Git(receive) => (model, receive(outcome))
     Files(selection, rejected) => {
       let model = selection.map_or(model, selection => {
         model.clear_accepted_selection(selection, result)
@@ -137,8 +131,8 @@ fn Model::finish_submission(
         model.dialog_id == owner else {
         return (model, @rabbita.none)
       }
-      if rejected is Some(report) && submission_rejected(result) {
-        return (model, report(submit_error))
+      if rejected is Some(report) && outcome is Rejected(message) {
+        return (model, report(message))
       }
       (
         model.open_dialog(Progress(batch.submitted(result))).refresh_progress(),

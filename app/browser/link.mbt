@@ -122,6 +122,7 @@ fn InfoContext::link_dialog(
         value=state.path,
         error=if state.status is Failed(error) { error } else { "" },
         autofocus=true,
+        read_only=busy,
         on_input=send.map(value => PathChanged(value)),
       ),
       info_input_row(
@@ -130,6 +131,7 @@ fn InfoContext::link_dialog(
         value=if state.target is Ready(text) { text } else { "" },
         error=if state.target is Failed(error) { error } else { "" },
         loading=state.target is Loading,
+        read_only=busy,
         on_input=send.map(value => TargetChanged(value)),
       ),
     ]

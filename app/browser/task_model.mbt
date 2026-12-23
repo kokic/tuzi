@@ -12,9 +12,16 @@ priv enum TaskMsg {
 }
 
 ///|
+priv enum SubmissionOutcome {
+  Accepted
+  Rejected(String)
+  Unconfirmed(String)
+}
+
+///|
 priv enum SubmissionContext {
   Files(SelectionSubmission?, Emit[String]?)
-  Git(Emit[Result[Unit, String]])
+  Git(Emit[SubmissionOutcome])
 }
 
 ///|

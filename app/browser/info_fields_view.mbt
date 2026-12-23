@@ -115,6 +115,7 @@ fn info_input_row(
   on_input~ : Emit[String],
   autofocus~ : Bool = false,
   loading~ : Bool = false,
+  read_only~ : Bool = false,
 ) -> Html {
   let error_id = id + "-error"
   let invalid = !error.is_empty()
@@ -143,6 +144,7 @@ fn info_input_row(
               value~,
               autofocus~,
               on_input~,
+              read_only~,
               invalid~,
               attrs~,
             ),

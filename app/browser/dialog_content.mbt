@@ -8,10 +8,9 @@ fn dialog_view(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
     by=route => if route.1 is Nil { "closed" } else { route.0.to_string() },
     route => {
       let (id, dialog) = route
-      guard dialog != Nil else { return Val::constant(@html.nothing) }
       let send = emit.map(message => FromDialog(id, message))
       let body = match dialog {
-        Nil => Val::constant(@html.nothing)
+        Nil => return Val::constant(@html.nothing)
         Help => Val::constant(help_dialog(send))
         Activity => activity_dialog(jobs, send)
         Bookmarks(side) =>
