@@ -16,13 +16,47 @@ priv enum ModalSize {
 }
 
 ///|
+fn native_dialog() -> @dom.HTMLDialogElement? {
+  @dom.document()
+  .get_element_by_id(DialogId)
+  .to_option()
+  .bind(element => element.to_html_dialog_element())
+}
+
+///|
+// Native close must restore focus before the keyed DOM node is removed.
+fn close_native_dialog() -> Cmd {
+  @cmd.custom_cmd(_ => {
+    if native_dialog() is Some(dialog) && dialog.open() {
+      dialog.close()
+    }
+  })
+}
+
+///|
 // Several openings may coalesce into one render, including one that ends closed.
 fn show_dialog() -> Cmd {
   @cmd.custom_cmd(kind=AfterRender, _ => {
-    if @dom.document().get_element_by_id(DialogId).to_option() is Some(element) &&
-      element.to_html_dialog_element() is Some(dialog) &&
-      !dialog.open() {
+    if native_dialog() is Some(dialog) && !dialog.open() {
       dialog.show_modal()
+    }
+  })
+}
+
+///|
+// Replacing a page inside an open native dialog does not rerun autofocus.
+fn focus_dialog_page() -> Cmd {
+  @cmd.custom_cmd(kind=AfterRender, _ => {
+    guard native_dialog() is Some(dialog) && dialog.open() else { return }
+    if @dom.document().get_active_element() is Some(active) &&
+      dialog.contains(active.as_node()) {
+      return
+    }
+    if dialog.query_selector("[autofocus]:not(:disabled)") is Some(target) &&
+      target.to_html_element() is Some(input) {
+      input.focus()
+    } else {
+      dialog.focus()
     }
   })
 }
@@ -38,7 +72,6 @@ fn modal(
   show_close~ : Bool = true,
   submit? : Cmd,
   back? : Cmd,
-  prevent_cancel~ : Bool = false,
 ) -> Html {
   let dismiss = back.unwrap_or(emit(DialogCancel))
   let attrs = @html.Attrs::build()
@@ -68,7 +101,7 @@ fn modal(
     attrs~,
     closedby?,
     show_close~,
-    on_cancel=if prevent_cancel { @rabbita.none } else { dismiss },
+    on_cancel=dismiss,
     on_close=_ => emit(DialogCancel),
     style=[
       "overflow-wrap: anywhere",
@@ -138,13 +171,12 @@ fn dialog_confirm_footer_view(
   label~ : String,
   on_confirm~ : Cmd,
   variant~ : @rui.ButtonVariant = Default,
-  autofocus~ : Bool = false,
   disabled~ : Bool = false,
 ) -> Html {
   @rui.dialog_footer([
     dialog_keyboard_hint_view("confirm"),
     dialog_close_button("Cancel"),
-    @rui.button(variant~, autofocus~, disabled~, on_click=on_confirm, label),
+    @rui.button(variant~, disabled~, on_click=on_confirm, label),
   ])
 }
 

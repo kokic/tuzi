@@ -60,6 +60,8 @@ priv enum MarkdownMsg {
   Loaded(Result[String, String])
   ViewChanged(MarkdownView)
   DraftChanged(String)
+  Cancel
+  Discard
   Save
   Saved(String, Result[Unit, RequestFailure])
   LinkClicked(MarkdownLink)
@@ -109,6 +111,16 @@ fn MarkdownContext::update(
       }
       let state = { ..state, content, }
       (state, context.scroll_to_anchor(state))
+    }
+    Cancel | Discard => {
+      // Keyboard and form events can arrive before the next render updates
+      // the close controls. Decide against the current draft, not the DOM.
+      let close = match state.content {
+        Loaded({ edit: Saving(_), .. }) => false
+        Loaded({ edit: Draft(_, _), .. }) => msg is Discard
+        _ => true
+      }
+      (state, if close { emit(DialogCancel) } else { @rabbita.none })
     }
     ViewChanged(view) => {
       let state = { ..state, view, }

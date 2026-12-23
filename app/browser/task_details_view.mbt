@@ -1,10 +1,11 @@
 ///|
 fn task_details_dialog(
-  tasks : Array[Task],
-  id : Int32,
+  jobs : TaskState,
+  reference : TaskRef,
   emit : Emit[Msg],
 ) -> Html {
-  guard tasks.iter().find_first(task => task.id == id) is Some(task) else {
+  guard jobs.session == reference.session &&
+    jobs.items.iter().find_first(task => task.id == reference.id) is Some(task) else {
     modal("Task details", emit, size=Wide, [
       @rui.empty(
         @rui.empty_header([

@@ -51,9 +51,7 @@ fn Model::transfer_selection_to_other_pane(
     let to = dst.path.join(Path("./\{item.entry.name}"))
     kind.operation(item.path, to)
   })
-  model
-  .start_file_operations(operations, emit, selection?=context.selection)
-  .unwrap_or((model, @rabbita.none))
+  model.submit_tasks(Direct(operations, context.selection), emit)
 }
 
 ///|

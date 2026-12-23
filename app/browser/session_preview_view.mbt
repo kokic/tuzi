@@ -4,44 +4,48 @@ fn session_preview_dialog(
   path : Path,
   emit : Emit[Msg],
 ) -> Val[Html] {
-  file_preview_resource(path, text => @session.parse(text)).switch(status => {
-    let content = match status {
-      Pending => Val::constant(centered_loading_view("Loading session…"))
-      Failed(error) =>
-        Val::constant(
-          file_preview_error_view("Unable to preview session", error),
+  file_preview_resource(path, text => @session.parse(text)).switch_by(
+    by=status => if status is None { "loading" } else { "loaded" },
+    status => {
+      let content = match status {
+        None => Val::constant(centered_loading_view("Loading session…"))
+        Some(Err(error)) =>
+          Val::constant(
+            file_preview_error_view("Unable to preview session", error),
+          )
+        Some(Ok(document)) => session_scroller_view(id, document)
+      }
+      content.view(content => {
+        modal(
+          path.basename(),
+          emit,
+          size=Reading,
+          [
+            ..if status is Some(Ok(document)) &&
+              !document.diagnostics.is_empty() {
+              [
+                @rui.alert(variant=Destructive, [
+                  @rui.alert_title(
+                    "\{document.diagnostics.length()} record issue(s)",
+                  ),
+                  @rui.alert_description(
+                    "The readable history is shown. Jump to Top for line error details.",
+                  ),
+                ]),
+              ]
+            },
+            div(
+              style=[
+                "flex: 1", "min-height: 0", "display: flex", "flex-direction: column",
+              ],
+              content,
+            ),
+            dialog_close_footer_view(),
+          ],
         )
-      Loaded(document) => session_scroller_view(id, document)
-    }
-    content.view(content => {
-      modal(
-        path.basename(),
-        emit,
-        size=Reading,
-        [
-          ..if status is Loaded(document) && !document.diagnostics.is_empty() {
-            [
-              @rui.alert(variant=Destructive, [
-                @rui.alert_title(
-                  "\{document.diagnostics.length()} record issue(s)",
-                ),
-                @rui.alert_description(
-                  "The readable history is shown. Jump to Top for line error details.",
-                ),
-              ]),
-            ]
-          },
-          div(
-            style=[
-              "flex: 1", "min-height: 0", "display: flex", "flex-direction: column",
-            ],
-            content,
-          ),
-          dialog_close_footer_view(),
-        ],
-      )
-    })
-  })
+      })
+    },
+  )
 }
 
 ///|

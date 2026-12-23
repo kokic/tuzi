@@ -10,10 +10,9 @@ fn Model::view(
     id="tuzi",
     attrs=@html.Attrs::build().data_set("tuzi-theme", model.theme.to_string()),
     [
-      div(
-        class="tuzi-application",
-        [
-          ..match model.startup {
+      div(class="tuzi-application", [
+        fragment(
+          match model.startup {
             Starting => [centered_loading_view("Connecting to server…")]
             StartupFailed(error) =>
               [
@@ -33,9 +32,9 @@ fn Model::view(
               ]
             Started => [model.toolbar_view(emit), panes]
           },
-          dialog,
-        ],
-      ),
+        ),
+        dialog,
+      ]),
       toaster,
     ],
   )

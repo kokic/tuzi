@@ -3,11 +3,17 @@ fn activity_dialog(jobs : Val[TaskState], emit : Emit[Msg]) -> Val[Html] {
   let rows = jobs
     .map(jobs => {
       @vector.Vector::from_array(
-        jobs.items.map(task => ("\{jobs.session}-\{task.id}", task)),
+        jobs.items.map(task => {
+          let reference : TaskRef = { session: jobs.session, id: task.id }
+          ("\{reference.session}-\{reference.id}", (reference, task))
+        }),
       )
     })
-    .assoc((key, task) => {
-      task.map(task => (key, activity_item_view(task, emit)))
+    .assoc((key, row) => {
+      row.map(row => {
+        let (reference, task) = row
+        (key, activity_item_view(task, reference, emit))
+      })
     })
   rows.view(rows => {
     modal("Activity", emit, size=WideScroll(tall=true), [
@@ -25,7 +31,7 @@ fn activity_dialog(jobs : Val[TaskState], emit : Emit[Msg]) -> Val[Html] {
 }
 
 ///|
-fn activity_item_view(task : Task, emit : Emit[Msg]) -> Html {
+fn activity_item_view(task : Task, reference : TaskRef, emit : Emit[Msg]) -> Html {
   @rui.item(
     variant=ItemDefault,
     attrs=@html.Attrs::build().role("listitem"),
@@ -40,7 +46,7 @@ fn activity_item_view(task : Task, emit : Emit[Msg]) -> Html {
           attrs=@html.Attrs::build().aria_label(
             "View details for task #\{task.id}",
           ),
-          on_click=emit(TaskEvent(TaskOpen(task.id))),
+          on_click=emit(TaskEvent(TaskOpen(reference))),
           "View details",
         ),
       ),

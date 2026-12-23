@@ -38,7 +38,7 @@ fn GitState::view(
   }
   let submit = send(GitSubmit)
   match self.step {
-    Panel | Opening(_) | Submitting => page
+    Panel | Opening(_, _) | Submitting | ReviewRequired => page
     Rename(_, input) =>
       modal(
         "Rename branch",

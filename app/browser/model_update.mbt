@@ -15,12 +15,22 @@ fn Model::update(
   } else {
     @rabbita.none
   }
-  let show = if updated.dialog_id != model.dialog_id && updated.dialog != Nil {
-    show_dialog()
+  let replaced = updated.dialog_id != model.dialog_id
+  let close = if model.dialog != Nil && (replaced || updated.dialog == Nil) {
+    close_native_dialog()
   } else {
     @rabbita.none
   }
-  (updated, @rabbita.batch([command, listings, location, show]))
+  let show = if replaced && updated.dialog != Nil {
+    show_dialog()
+  } else if updated.dialog is (Info(_, _) | FileForm(_)) &&
+    (model.jobs.pending is EditorProgress(_, _)) !=
+    (updated.jobs.pending is EditorProgress(_, _)) {
+    focus_dialog_page()
+  } else {
+    @rabbita.none
+  }
+  (updated, @rabbita.batch([close, command, listings, location, show]))
 }
 
 ///|
@@ -74,10 +84,7 @@ fn Model::update_message(
     FollowLink(target, fragment) => model.open_default(target, emit, fragment?)
     ShowInfo(path, entry) =>
       (model.open_dialog(Info(path, entry)), @rabbita.none)
-    SubmitFiles(operations, rejected) =>
-      model.submit_dialog_files(operations, rejected, emit)
-    SubmitGit(path, operation, receive) =>
-      model.submit_git(path, operation, receive, emit)
+    Submit(submission) => model.submit_tasks(submission, emit)
     TaskEvent(msg) => model.update_tasks(msg, emit)
     ActivityOpen => (model.open_dialog(Activity), @rabbita.none)
     HelpOpen => (model.open_dialog(Help), @rabbita.none)

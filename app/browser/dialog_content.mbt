@@ -19,7 +19,7 @@ fn dialog_view(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
           goto_dialog(side, path, model.map(m => m.entry_appearance), send)
         Progress(batch) => jobs.view(jobs => progress_dialog(batch, jobs, send))
         TaskDetails(task) =>
-          jobs.view(jobs => task_details_dialog(jobs.items, task, send))
+          jobs.view(jobs => task_details_dialog(jobs, task, send))
         Info(path, entry) => information_dialog(id, path, entry, jobs, send)
         Markdown(path, pane, fragment) =>
           markdown_dialog(id, path, pane, fragment, send)
@@ -33,7 +33,7 @@ fn dialog_view(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
               "The selected files and directories will be permanently deleted, including directory contents.",
               paths.map(path => (path.basename(), path.to_string())),
               send,
-              send(SubmitFiles(paths.map(path => Delete(target=path)), None)),
+              send(Submit(Direct(paths.map(path => Delete(target=path)), None))),
               disabled~,
             )
           })
@@ -43,7 +43,7 @@ fn dialog_view(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
         FileForm(_) | Info(_, _) =>
           body.view2(jobs, (content, jobs) => {
             match jobs.pending {
-              Files(owner, batch) if owner == id =>
+              EditorProgress(owner, batch) if owner == id =>
                 progress_dialog(batch, jobs, send)
               _ => content
             }
@@ -90,6 +90,7 @@ fn destructive_confirm_dialog(
         ]
       },
       @rui.scroll_area(
+        attrs=@html.Attrs::build().autofocus(true),
         style=["height: auto", "max-height: 60dvh"],
         @rui.item_group(
           Map::from_iter(

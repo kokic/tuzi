@@ -13,14 +13,15 @@ fn text_preview_dialog(path : Path, emit : Emit[Msg]) -> Val[Html] {
           "padding: 12px",
           "border: 1px solid var(--rui-border)",
           "user-select: text",
-          ..if status is Pending {
+          ..if status is None {
             ["display: flex", "flex-direction: column"]
           },
         ],
         match status {
-          Pending => centered_loading_view("Loading text…")
-          Failed(error) => file_preview_error_view("Unable to load text", error)
-          Loaded(source) =>
+          None => centered_loading_view("Loading text…")
+          Some(Err(error)) =>
+            file_preview_error_view("Unable to load text", error)
+          Some(Ok(source)) =>
             @html.pre(
               style=[
                 @presentation.CONTENT_FONT_STYLE,

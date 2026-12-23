@@ -6,7 +6,7 @@ priv enum Dialog {
   Activity
   Bookmarks(PaneSide)
   Goto(PaneSide, Path)
-  TaskDetails(Int32)
+  TaskDetails(TaskRef)
   Info(Path, Entry)
   Markdown(Path, PaneSide, String?)
   TextPreview(Path)

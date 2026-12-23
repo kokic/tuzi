@@ -20,7 +20,21 @@ fn git_dialog(
       )
     },
     update=(state, jobs, msg, send) => {
-      state.update(path, state.activity(path, jobs), msg, send, emit)
+      let (next, command) = state.update(
+        path,
+        state.activity(path, jobs),
+        msg,
+        send,
+        emit,
+      )
+      let editing = state.step is (Rename(_, _) | Confirm(_))
+      let next_editing = next.step is (Rename(_, _) | Confirm(_))
+      if editing != next_editing ||
+        (editing && state.load_error != next.load_error) {
+        (next, @rabbita.batch([command, focus_dialog_page()]))
+      } else {
+        (next, command)
+      }
     },
   )
   let activity = state.map2(jobs, (state, jobs) => state.activity(path, jobs))
@@ -30,9 +44,10 @@ fn git_dialog(
     git_info_loading(path, a.key, send)
   })
   let panel = state.map3(activity, pending, (state, activity, pending) => {
-    let loading = pending || state.step is Opening(_)
+    let loading = pending || activity.awaiting || state.step is Opening(_, _)
     let disabled = loading || state.step is Submitting || activity.busy
     let (info, error) = match state.load_error {
+      _ if state.step is ReviewRequired => (None, state.error)
       Some(message) => (None, if pending { "" } else { message })
       None =>
         (
@@ -49,7 +64,7 @@ fn git_dialog(
   let page = information(
     panel.map(panel => git_info_content(panel, send)),
     state.map2(jobs, (state, jobs) => {
-      state.step is Opening(_) || jobs.submitting()
+      state.step is Opening(_, _) || jobs.submitting()
     }),
   )
   state.view3(panel, page, (state, panel, page) => {
@@ -100,20 +115,20 @@ fn GitState::update(
         Err(error) =>
           ({ ..self, load_error: Some(error.message()), }, @rabbita.none)
       }
-    (Opening(_), GitWorktreeLoaded(_)) if activity.busy =>
-      return self.show(Panel)
-    (Opening(target), GitWorktreeLoaded(result)) =>
+    (Opening(target, key), GitWorktreeLoaded(result)) => {
+      guard !activity.busy && activity.key == key else {
+        return self.show(Panel)
+      }
       return match result {
         Ok(entry) => (self, emit(ShowInfo(target, entry)))
         Err(error) => self.show(Panel, error=error.message())
       }
+    }
     (Submitting, GitSubmitted(step, result)) =>
       return match result {
         Rejected(error) => self.show(step, error~)
-        Unconfirmed(error) => self.show(Panel, error~)
-        Accepted if activity.task.map_or(false, task => task.status.is_active()) =>
-          self.show(Panel)
-        Accepted => self.refresh(Panel)
+        Unconfirmed(error) => self.show(ReviewRequired, error~)
+        Accepted(_) => self.show(Panel)
       }
     (Rename(_, _) | Confirm(_), GitBack) => return self.show(Panel)
     (Rename(reference, _), GitInput(input)) =>
@@ -121,6 +136,9 @@ fn GitState::update(
     _ => ()
   }
   guard !activity.busy else { return unchanged }
+  if msg is GitRefresh && self.step is ReviewRequired {
+    return self.refresh(Panel)
+  }
   if msg is GitRefresh && (self.step is Panel || self.load_error is Some(_)) {
     return self.refresh(self.step)
   }
@@ -138,7 +156,10 @@ fn GitState::update(
         return unchanged
       }
       let target = directory.join(Path("./.git"))
-      return self.show(Opening(target), cmd=request_git_worktree(target, send))
+      return self.show(
+        Opening(target, key),
+        cmd=request_git_worktree(target, send),
+      )
     }
     (Panel, GitRenameOpen(reference)) => {
       guard git_rename_target(info, reference) is Some(branch) else {
@@ -171,7 +192,7 @@ fn GitState::update(
   }
   let restore = self.step
   let receive = send.map(result => GitSubmitted(restore, result))
-  self.show(Submitting, cmd=emit(SubmitGit(path, operation, receive)))
+  self.show(Submitting, cmd=emit(Submit(Git(path, operation, receive))))
 }
 
 ///|

@@ -1,10 +1,11 @@
 ///|
 priv enum TaskMsg {
   TasksSubmitted(
-    SubmissionContext,
+    SubmissionOrigin,
+    Submission,
     Result[@tuzi.TaskSubmission, RequestFailure],
   )
-  TaskOpen(Int32)
+  TaskOpen(TaskRef)
   TaskSocket(Int32, @websocket.Event)
   TaskSocketFailed(Int32, String)
   TaskReconnect(Int32)
@@ -12,24 +13,38 @@ priv enum TaskMsg {
 }
 
 ///|
+#derive(Eq)
+priv struct TaskRef {
+  session : String
+  id : Int32
+}
+
+///|
+priv struct SubmissionOrigin {
+  dialog_id : Int32
+  session : String
+}
+
+///|
 priv enum SubmissionOutcome {
-  Accepted
+  Accepted(TaskRef)
   Rejected(String)
   Unconfirmed(String)
 }
 
 ///|
-priv enum SubmissionContext {
-  Files(SelectionSubmission?, Emit[String]?)
-  Git(Emit[SubmissionOutcome])
+priv enum Submission {
+  Direct(Array[FileOperation], SelectionSubmission?)
+  Editor(FileOperation, Emit[String])
+  Git(Path, GitOperation, Emit[SubmissionOutcome])
 }
 
 ///|
 #derive(Eq)
 priv enum PendingSubmission {
   Idle
-  Files(Int32, ProgressBatch)
-  Git
+  EditorProgress(Int32, ProgressBatch)
+  Sending
 }
 
 ///|
@@ -40,6 +55,7 @@ priv struct TaskState {
   revision : Int32
   connection : TaskConnection
   pending : PendingSubmission
+  awaiting_git : Array[(Path, TaskRef)]
   sync_error : String
   submit_error : String
 }
@@ -57,6 +73,7 @@ fn TaskState::initialize() -> TaskState {
       received: false,
     },
     pending: Idle,
+    awaiting_git: [],
     sync_error: "",
     submit_error: "",
   }

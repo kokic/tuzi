@@ -50,7 +50,7 @@ fn MarkdownContext::dialog(
     size=Reading,
     closedby=if dirty { "none" } else { "any" },
     show_close=!dirty,
-    prevent_cancel=dirty,
+    back=send(Cancel),
     [
       @rui.tabs_root(
         value=current.label(),
@@ -108,14 +108,17 @@ fn MarkdownContext::dialog(
         @html.nothing
       },
       @rui.dialog_footer(style=["flex-shrink: 0"], [
-        dialog_close_button(
+        @rui.button(
+          variant=Outline,
+          type_="button",
+          autofocus=true,
+          disabled=saving,
+          on_click=send(if dirty { Discard } else { Cancel }),
           if dirty {
             "Discard changes"
           } else {
             "Close"
           },
-          autofocus=true,
-          disabled=saving,
         ),
         @rui.button(
           type_="button",

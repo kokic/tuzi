@@ -15,9 +15,7 @@ fn Model::create_links_in_other_pane(
       destination=destination.join(Path("./\{item.entry.name}")),
     )
   })
-  model
-  .start_file_operations(operations, emit, selection?=context.selection)
-  .unwrap_or((model, @rabbita.none))
+  model.submit_tasks(Direct(operations, context.selection), emit)
 }
 
 ///|
@@ -87,10 +85,10 @@ fn InfoContext::link_dialog(
         TargetChanged(value) =>
           ({ ..state, target: Ready(value), status: Editing, }, @rabbita.none)
         Save => {
-          guard !busy else { return (state, @rabbita.none) }
-          guard !state.path.is_empty() &&
-            state.target is Ready(target) &&
-            !target.is_empty() else {
+          guard !busy && state.target is Ready(target) else {
+            return (state, @rabbita.none)
+          }
+          guard !state.path.is_empty() && !target.is_empty() else {
             return (
               {
                 ..state,
@@ -106,9 +104,7 @@ fn InfoContext::link_dialog(
           )
           (
             { ..state, status: Submitting, },
-            emit(
-              SubmitFiles([operation], Some(send.map(error => Rejected(error)))),
-            ),
+            emit(Submit(Editor(operation, send.map(error => Rejected(error))))),
           )
         }
       }
@@ -140,7 +136,7 @@ fn InfoContext::link_dialog(
       emit,
       tall~,
       submit=send(Save),
-      disabled=busy || state.status is Submitting,
+      disabled=busy || state.status is Submitting || !(state.target is Ready(_)),
     )
   })
 }

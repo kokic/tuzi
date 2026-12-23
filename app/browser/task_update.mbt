@@ -5,12 +5,13 @@ fn Model::update_tasks(
   emit : Emit[Msg],
 ) -> (Model, Cmd) {
   match msg {
-    TasksSubmitted(context, result) => model.finish_submission(context, result)
-    TaskOpen(id) => {
-      guard model.jobs.items.any(task => task.id == id) else {
+    TasksSubmitted(owner, source, result) =>
+      model.finish_submission(owner, source, result)
+    TaskOpen(reference) => {
+      guard model.jobs.contains(reference) else {
         return (model, @rabbita.none)
       }
-      (model.open_dialog(TaskDetails(id)), @rabbita.none)
+      (model.open_dialog(TaskDetails(reference)), @rabbita.none)
     }
     TaskSocket(generation, event) =>
       model.handle_task_socket(generation, event, emit)
@@ -20,6 +21,12 @@ fn Model::update_tasks(
     TaskConnectionCheck(generation) =>
       model.check_task_connection(generation, emit)
   }
+}
+
+///|
+fn TaskState::contains(self : TaskState, reference : TaskRef) -> Bool {
+  self.session == reference.session &&
+  self.items.any(task => task.id == reference.id)
 }
 
 ///|
@@ -39,9 +46,18 @@ fn TaskState::receive(
     !task.status.is_active() &&
     previous_statuses.get(task.id) != Some(task.status)
   })
+  let awaiting_git = self.awaiting_git.filter(pair => {
+    let reference = pair.1
+    if reference.session == snapshot.session {
+      !snapshot.tasks.any(task => task.id == reference.id)
+    } else {
+      self.session == snapshot.session
+    }
+  })
   (
     {
       ..self,
+      awaiting_git,
       items: snapshot.tasks,
       session: snapshot.session,
       revision: snapshot.revision,

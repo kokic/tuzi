@@ -16,8 +16,9 @@ priv enum GitMsg {
 #derive(Eq)
 priv enum GitStep {
   Panel
-  Opening(Path)
+  Opening(Path, String)
   Submitting
+  ReviewRequired
   Rename(String, String)
   Confirm(GitConfirmation)
 }
@@ -37,6 +38,7 @@ priv struct GitActivity {
   key : String
   task : Task?
   busy : Bool
+  awaiting : Bool
 }
 
 ///|
@@ -67,15 +69,18 @@ fn GitState::activity(
 ) -> GitActivity {
   // Branches and worktree registrations are shared, but the output history
   // shown when idle belongs to the worktree the user opened.
-  fn related(task : Task) -> Bool {
-    guard task.kind is Git(request) else { return false }
-    if request.path == path {
+  fn related_path(repository : Path) -> Bool {
+    if repository == path {
       return true
     }
     guard self.snapshot is Some((_, info)) else { return false }
-    let directory = request.path.dirname()
+    let directory = repository.dirname()
     info.worktrees.any(tree => tree.path == directory)
   }
+  fn related(task : Task) -> Bool {
+    task.kind is Git(request) && related_path(request.path)
+  }
+  let awaiting = jobs.awaiting_git.any(pair => related_path(pair.0))
   let completed = jobs.items
     .iter()
     .find_first(task => !task.status.is_active() && related(task))
@@ -91,7 +96,8 @@ fn GitState::activity(
   {
     key: "\{jobs.session}:\{id}:\{self.revision}",
     task,
-    busy: jobs.submitting() || active is Some(_),
+    busy: awaiting || jobs.submitting() || active is Some(_),
+    awaiting,
   }
 }
 
@@ -113,6 +119,6 @@ fn GitStep::valid(self : GitStep, info : @tuzi.GitInfo) -> Bool {
     Confirm(confirm) =>
       git_confirmation(info, confirm.operation) == Some(confirm)
     Panel => true
-    Opening(_) | Submitting => false
+    Opening(_, _) | Submitting | ReviewRequired => false
   }
 }

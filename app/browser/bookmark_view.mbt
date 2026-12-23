@@ -11,7 +11,7 @@ fn bookmarks_dialog(
   }
   bookmarks.view2(deleting, (bookmarks, deleting) => {
     if deleting is Some(path) {
-      let back = select(_ => None)
+      let back = @rabbita.batch([select(_ => None), focus_dialog_page()])
       return destructive_confirm_dialog(
         "Delete bookmark?",
         "Only the bookmark will be removed. The directory and its files will be kept.",
@@ -45,7 +45,10 @@ fn bookmarks_dialog(
                 bookmarks
                 .iter()
                 .map(path => {
-                  let remove = select(_ => Some(path))
+                  let remove = @rabbita.batch([
+                    select(_ => Some(path)),
+                    focus_dialog_page(),
+                  ])
                   (path.to_string(), bookmark_item(path, emit, remove))
                 }),
               ),

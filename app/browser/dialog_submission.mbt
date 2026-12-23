@@ -101,7 +101,7 @@ fn file_form_dialog(
               let reject = send.map(error => Rejected(error))
               (
                 { ..state, status: Submitting, },
-                emit(SubmitFiles([operation], Some(reject))),
+                emit(Submit(Editor(operation, reject))),
               )
             }
           }
