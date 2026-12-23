@@ -66,7 +66,7 @@ fn Model::status_view(model : Model, emit : Emit[Msg]) -> Html {
   let error = model.jobs.error()
   let (message, indicator) : (String, Html?) = match () {
     _ if !error.is_empty() => (error, Some(badge(variant=Destructive, "Error")))
-    _ if model.jobs.submitting =>
+    _ if model.jobs.submitting() =>
       (
         "Submitting operation…",
         Some(@rui.spinner(label="Submitting", style=["flex-shrink: 0"])),

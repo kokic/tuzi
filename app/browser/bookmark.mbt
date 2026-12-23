@@ -31,44 +31,19 @@ fn Model::update_bookmarks(
       let bookmarks = [..model.bookmarks, path]
       ({ ..model, bookmarks, }, save_bookmarks(bookmarks, emit, added=path))
     }
-    Open =>
-      (
-        { ..model, dialog: Bookmarks(model.active), dialog_error: "", },
-        @rabbita.none,
-      )
+    Open => (model.open_dialog(Bookmarks(model.active)), @rabbita.none)
     Remove(path) => {
-      guard model.dialog is Bookmarks(side) && model.bookmarks.contains(path) else {
+      guard model.dialog is Bookmarks(_) && model.bookmarks.contains(path) else {
         return (model, @rabbita.none)
       }
-      (
-        {
-          ..model,
-          dialog: BookmarkDeleteConfirm(side~, path~),
-          dialog_error: "",
-        },
-        @rabbita.none,
-      )
+      let bookmarks = model.bookmarks.filter(bookmark => bookmark != path)
+      ({ ..model, bookmarks, }, save_bookmarks(bookmarks, emit))
     }
     Jump(path) => {
       guard model.dialog is Bookmarks(side) && model.bookmarks.contains(path) else {
         return (model, @rabbita.none)
       }
-      let (updated, command) = model.navigate_to_directory(side, path)
-      (updated, @rabbita.batch([@dialog.close(DialogId), command]))
+      model.close_dialog().navigate_to_directory(side, path)
     }
   }
-}
-
-///|
-fn Model::confirm_bookmark_delete(
-  model : Model,
-  side : PaneSide,
-  path : Path,
-  emit : Emit[Msg],
-) -> (Model, Cmd) {
-  let bookmarks = model.bookmarks.filter(bookmark => bookmark != path)
-  (
-    { ..model, bookmarks, dialog: Bookmarks(side), dialog_error: "", },
-    save_bookmarks(bookmarks, emit),
-  )
 }

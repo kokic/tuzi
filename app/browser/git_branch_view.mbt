@@ -1,9 +1,8 @@
 ///|
 fn git_branch_list(
-  id : Int32,
   info : @tuzi.GitInfo,
   disabled : Bool,
-  emit : Emit[Msg],
+  send : Emit[GitMsg],
   remote~ : Bool,
 ) -> Html {
   let branches = info.branches.filter(branch => branch.is_remote() == remote)
@@ -32,10 +31,7 @@ fn git_branch_list(
           branches
           .iter()
           .map(branch => {
-            (
-              branch.reference,
-              git_branch_item(id, info, branch, disabled, emit),
-            )
+            (branch.reference, git_branch_item(info, branch, disabled, send))
           }),
         ),
       )
@@ -45,11 +41,10 @@ fn git_branch_list(
 
 ///|
 fn git_branch_item(
-  id : Int32,
   info : @tuzi.GitInfo,
   branch : @tuzi.GitBranch,
   disabled : Bool,
-  emit : Emit[Msg],
+  send : Emit[GitMsg],
 ) -> Html {
   let reference = branch.reference
   git_row(
@@ -59,7 +54,7 @@ fn git_branch_item(
     } else {
       git_branch_title("git switch --no-guess -- " + branch.name, branch, info)
     },
-    on_click=emit(GitEvent(GitRun(id, Switch(reference)))),
+    on_click=send(GitRun(Switch(reference))),
     [
       span(class="tuzi-status-text", style=git_ref_style, branch.name),
       ..if git_branch_is_current(branch, info) {
@@ -73,13 +68,12 @@ fn git_branch_item(
         @rui.button(
           variant=Ghost,
           size=Xs,
-          disabled~,
+          disabled=disabled || branch.local_name() is None,
           title="git branch -m",
-          on_click=emit(GitEvent(GitRenameOpen(id, reference))),
+          on_click=send(GitRenameOpen(reference)),
           "Rename",
         ),
         ..git_delete_buttons(
-          id,
           "branch " + branch.name,
           disabled || !git_branch_can_delete(branch, info),
           (
@@ -90,7 +84,7 @@ fn git_branch_item(
             ForceDeleteBranch(reference),
             git_branch_title("git branch -D", branch, info),
           ),
-          emit,
+          send,
         ),
       ]
     },

@@ -54,7 +54,7 @@ fn Pane::pane_view(
           style=["flex: none"],
           title="Go to directory",
           attrs=@html.Attrs::build().aria_label("Go to directory"),
-          on_click=emit(GotoEvent(Open(idx, pane.path))),
+          on_click=emit(GotoOpen(idx, pane.path)),
           pane_action_label("Goto", goto_icon()),
         ),
         sort_select,

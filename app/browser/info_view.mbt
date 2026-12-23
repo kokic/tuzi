@@ -1,34 +1,28 @@
 ///|
-fn InfoContext::dialog(
-  context : InfoContext,
-  additional_content : Array[Html],
+fn information_view(
+  content : Array[Html],
   emit : Emit[Msg],
-  tall~ : Bool = false,
-  error~ : String = "",
+  tall~ : Bool,
+  submit? : Cmd,
+  disabled~ : Bool = false,
 ) -> Html {
-  let content = [
-    ..if context.entry.kind is Ok(kind) &&
-      !kind.is_dir() &&
-      @tuzi.image_content_type(context.entry.name) is Some(_) {
-      [context.image_view()]
-    },
-    ..context.font_preview.map_or([], preview => {
-      [context.font_preview_view(preview, emit)]
-    }),
-    ..context.fields_view(emit, error~),
-    ..additional_content,
-  ]
-  modal("Information", emit, size=WideScroll(tall~), [
-    dialog_body(content),
-    if context.link is Some(_) {
-      @rui.dialog_footer(style=["flex-shrink: 0"], [
-        dialog_close_button("Close"),
-        @rui.button(on_click=emit(DialogSubmit), "Save"),
-      ])
-    } else {
-      dialog_close_footer_view()
-    },
-  ])
+  modal(
+    "Information",
+    emit,
+    size=WideScroll(tall~),
+    submit?=if disabled { None } else { submit },
+    [
+      dialog_body(content),
+      if submit is Some(command) {
+        @rui.dialog_footer(style=["flex-shrink: 0"], [
+          dialog_close_button("Close"),
+          @rui.button(on_click=command, disabled~, "Save"),
+        ])
+      } else {
+        dialog_close_footer_view()
+      },
+    ],
+  )
 }
 
 ///|

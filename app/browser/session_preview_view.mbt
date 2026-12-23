@@ -1,66 +1,47 @@
 ///|
-fn session_preview_dialog(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
-  model
-  .map(model => {
-    match model.dialog {
-      SessionPreview(context) => Some(context)
-      _ => None
-    }
-  })
-  .switch_by(
-    context => {
-      guard context is Some(context) else {
-        return Val::constant(@html.nothing)
-      }
-      let content = match context.content {
-        Loading => Val::constant(centered_loading_view("Loading session…"))
-        Loaded(Err(error)) =>
-          Val::constant(
-            @rui.alert(variant=Destructive, [
-              @rui.alert_title("Unable to preview session"),
-              @rui.alert_description(error),
-            ]),
-          )
-        Loaded(Ok(document)) => session_scroller_view(context.id, document)
-      }
-      content.view(content => {
-        modal(
-          context.path.basename(),
-          emit,
-          size=Reading,
-          [
-            ..if context.content is Loaded(Ok(document)) &&
-              !document.diagnostics.is_empty() {
-              [
-                @rui.alert(variant=Destructive, [
-                  @rui.alert_title(
-                    "\{document.diagnostics.length()} record issue(s)",
-                  ),
-                  @rui.alert_description(
-                    "The readable history is shown. Jump to Top for line error details.",
-                  ),
-                ]),
-              ]
-            },
-            div(
-              style=[
-                "flex: 1", "min-height: 0", "display: flex", "flex-direction: column",
-              ],
-              content,
-            ),
-            dialog_close_footer_view(),
-          ],
+fn session_preview_dialog(
+  id : Int32,
+  path : Path,
+  emit : Emit[Msg],
+) -> Val[Html] {
+  file_preview_resource(path, text => @session.parse(text)).switch(status => {
+    let content = match status {
+      Pending => Val::constant(centered_loading_view("Loading session…"))
+      Failed(error) =>
+        Val::constant(
+          file_preview_error_view("Unable to preview session", error),
         )
-      })
-    },
-    by=context => {
-      match context {
-        None => "closed"
-        Some({ id, content: Loading, .. }) => "\{id}-loading"
-        Some({ id, content: Loaded(_), .. }) => "\{id}-loaded"
-      }
-    },
-  )
+      Loaded(document) => session_scroller_view(id, document)
+    }
+    content.view(content => {
+      modal(
+        path.basename(),
+        emit,
+        size=Reading,
+        [
+          ..if status is Loaded(document) && !document.diagnostics.is_empty() {
+            [
+              @rui.alert(variant=Destructive, [
+                @rui.alert_title(
+                  "\{document.diagnostics.length()} record issue(s)",
+                ),
+                @rui.alert_description(
+                  "The readable history is shown. Jump to Top for line error details.",
+                ),
+              ]),
+            ]
+          },
+          div(
+            style=[
+              "flex: 1", "min-height: 0", "display: flex", "flex-direction: column",
+            ],
+            content,
+          ),
+          dialog_close_footer_view(),
+        ],
+      )
+    })
+  })
 }
 
 ///|

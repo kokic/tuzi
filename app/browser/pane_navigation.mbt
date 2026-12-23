@@ -105,6 +105,23 @@ fn Model::update_panes(
 }
 
 ///|
+fn Model::apply_goto(
+  model : Model,
+  pane : PaneSide,
+  path : Path,
+  entries : Array[Entry],
+  emit : Emit[Msg],
+) -> (Model, Cmd) {
+  let (model, nav) = model.close_dialog().navigate_to_directory(pane, path)
+  let view = model.pane_at(pane).begin_loading()
+  let target = { pane, view_id: view.id, request_id: view.request_id, }
+  let model = { ..model, panes: set_pane(model.panes, pane, view), }
+  let loaded = PaneMsg::ListLoaded([target], path, Ok(entries))
+  let (model, counts) = model.update_panes(loaded, emit)
+  (model, @rabbita.batch([nav, counts]))
+}
+
+///|
 fn Model::scroll_to_cursor(model : Model) -> Cmd {
   let pane = model.pane_at(model.active)
   guard pane.cursor is Some(_) else { return @rabbita.none }

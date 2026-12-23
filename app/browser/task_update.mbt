@@ -5,54 +5,12 @@ fn Model::update_tasks(
   emit : Emit[Msg],
 ) -> (Model, Cmd) {
   match msg {
-    TasksSubmitted(context, result) => {
-      let submit_error = match result {
-        Ok(submission) =>
-          submission.results
-          .filter_map(result => {
-            match result {
-              Success(_) => None
-              Failure(error) => Some(error.message)
-            }
-          })
-          .join("\n")
-        Err(error) => error.submission_message()
-      }
-      let model = {
-        ..model,
-        jobs: { ..model.jobs, submitting: false, submit_error, },
-      }
-      match context {
-        Background => (model, @rabbita.none)
-        Files(submission) =>
-          (
-            model.finish_file_submission(submission, result).refresh_progress(),
-            @rabbita.none,
-          )
-        GitDialog(dialog_revision~, context~, restore~) => {
-          guard model.dialog_revision == dialog_revision else {
-            return (model, @rabbita.none)
-          }
-          if submission_rejected(result) {
-            return (
-              {
-                ..model,
-                dialog: restore,
-                dialog_error: model.jobs.submit_error,
-              },
-              @rabbita.none,
-            )
-          }
-          guard result is Ok(_) else { return (model, @rabbita.none) }
-          model.refresh_git(context.entry.id, emit)
-        }
-      }
-    }
+    TasksSubmitted(context, result) => model.finish_submission(context, result)
     TaskOpen(id) => {
       guard model.jobs.items.any(task => task.id == id) else {
         return (model, @rabbita.none)
       }
-      ({ ..model, dialog: TaskDetails(id), dialog_error: "", }, @rabbita.none)
+      (model.open_dialog(TaskDetails(id)), @rabbita.none)
     }
     TaskSocket(generation, event) =>
       model.handle_task_socket(generation, event, emit)
@@ -72,8 +30,7 @@ fn TaskState::receive(
   guard self.session != snapshot.session || snapshot.revision > self.revision else {
     return ({ ..self, sync_error: "", }, [])
   }
-  let same_session = self.session == snapshot.session
-  let previous_statuses = if same_session {
+  let previous_statuses = if self.session == snapshot.session {
     Map::from_iter(self.items.iter().map(task => (task.id, task.status)))
   } else {
     {}
@@ -110,41 +67,25 @@ fn Task::affects_listing(task : Task, directory : Path) -> Bool {
 }
 
 ///|
-fn Model::receive_tasks(
-  model : Model,
-  snapshot : @tuzi.TaskSnapshot,
-  emit : Emit[Msg],
-) -> (Model, Cmd) {
+fn Model::receive_tasks(model : Model, snapshot : @tuzi.TaskSnapshot) -> Model {
   let (jobs, changed) = model.jobs.receive(snapshot)
   let restarted = !model.jobs.session.is_empty() &&
     model.jobs.session != jobs.session
-  let model = {
-    ..model,
-    jobs,
-    dialog: if restarted {
-      match model.dialog {
-        TaskDetails(_) => Nil
-        Progress(batch) if batch.session != jobs.session => Nil
-        other => other
-      }
-    } else {
-      model.dialog
-    },
+  let model = if restarted && model.dialog is TaskDetails(_) {
+    model.close_dialog()
+  } else {
+    model
   }
-  let model = model.refresh_progress()
   let affected = path => {
     restarted || changed.any(task => task.affects_listing(path))
   }
-  let model = {
+  let updated = {
     ..model,
+    jobs,
     panes: (
       model.panes.0.invalidate(affected),
       model.panes.1.invalidate(affected),
     ),
   }
-  guard model.dialog is GitInfo(context) &&
-    (restarted || changed.any(task => task.is_git_for(context.entry.path))) else {
-    return (model, @rabbita.none)
-  }
-  model.refresh_git(context.entry.id, emit)
+  updated.refresh_progress()
 }

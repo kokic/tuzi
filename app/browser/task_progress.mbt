@@ -3,7 +3,7 @@
 priv enum ProgressState {
   Submitting
   Rejected(@tuzi.ApiFailure)
-  Tracking(Int32, TaskStatus?)
+  Tracking(Int32)
 }
 
 ///|
@@ -14,6 +14,7 @@ priv struct ProgressItem {
 }
 
 ///|
+// The batch records the HTTP receipt. Only the task stream owns execution state.
 #derive(Eq)
 priv struct ProgressBatch {
   items : Array[ProgressItem]
@@ -46,7 +47,7 @@ fn ProgressBatch::submitted(
         items: self.items.mapi((index, item) => {
           ..item,
           state: match submission.results[index] {
-            Success(id) => Tracking(id, None)
+            Success(id) => Tracking(id)
             Failure(error) => Rejected(error)
           },
         }),
@@ -55,45 +56,29 @@ fn ProgressBatch::submitted(
 }
 
 ///|
-fn ProgressState::is_active(self : ProgressState) -> Bool {
-  match self {
-    Submitting | Tracking(_, None) => true
-    Rejected(_) => false
-    Tracking(_, Some(status)) => status.is_active()
-  }
-}
-
-///|
-fn ProgressState::receive(
-  self : ProgressState,
-  statuses : Map[Int32, TaskStatus],
-) -> ProgressState {
-  guard self is Tracking(id, _) else { return self }
-  if statuses.get(id) is Some(status) {
-    return Tracking(id, Some(status))
-  }
-  self
-}
-
-///|
 fn Model::refresh_progress(model : Model) -> Model {
   guard model.dialog is Progress(batch) &&
     !batch.session.is_empty() &&
-    batch.session == model.jobs.session else {
+    !model.jobs.session.is_empty() else {
     return model
   }
-  let statuses = Map::from_iter(
-    model.jobs.items.iter().map(task => (task.id, task.status)),
-  )
-  let batch = {
-    ..batch,
-    items: batch.items.map(item => {
-      ..item,
-      state: item.state.receive(statuses),
+  guard model.jobs.session == batch.session else { return model.close_dialog() }
+  let completed = Set::from_iter(
+    model.jobs.items
+    .iter()
+    .filter_map(task => {
+      if task.status is Completed(_) {
+        Some(task.id)
+      } else {
+        None
+      }
     }),
+  )
+  if batch.items.all(item => {
+      item.state is Tracking(id) && completed.contains(id)
+    }) {
+    model.close_dialog()
+  } else {
+    model
   }
-  let completed = batch.error is None &&
-    !batch.items.is_empty() &&
-    batch.items.all(item => item.state is Tracking(_, Some(Completed(_))))
-  { ..model, dialog: if completed { Nil } else { Progress(batch) }, }
 }

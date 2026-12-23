@@ -1,117 +1,92 @@
 ///|
 #derive(Eq)
-priv struct GotoContext {
-  pane : PaneSide
-  directory : Path
+priv struct GotoState {
   input : String
-  pending : Bool
+  request_id : Int32
+  status : GotoStatus
+}
+
+///|
+#derive(Eq)
+priv enum GotoStatus {
+  Editing
+  Opening
+  Failed(String)
 }
 
 ///|
 priv enum GotoMsg {
-  Open(PaneSide, Path)
+  Input(String)
+  Submit
   Loaded(Int32, Path, Result[Array[Entry], RequestFailure])
 }
 
 ///|
-fn Model::update_goto(model : Model, msg : GotoMsg) -> (Model, Cmd) {
-  match msg {
-    Open(pane, directory) =>
-      (
-        {
-          ..model,
-          dialog: Goto({
-            pane,
-            directory,
-            input: directory.to_string(),
-            pending: false,
-          }),
-          dialog_error: "",
-        },
-        @rabbita.none,
-      )
-    Loaded(revision, path, result) => {
-      guard model.dialog_revision == revision &&
-        model.dialog is Goto(context) &&
-        context.pending else {
-        return (model, @rabbita.none)
+fn goto_dialog(
+  pane : PaneSide,
+  directory : Path,
+  appearance : Val[EntryAppearance],
+  emit : Emit[Msg],
+) -> Val[Html] {
+  let input = directory.to_string()
+  let initial : GotoState = { input, request_id: 0, status: Editing, }
+  let (state, send) = @rabbita.create_state_with_input(
+    input=appearance,
+    init=(_, _) => (initial, @rabbita.none),
+    update=(state, appearance, msg : GotoMsg, send) => {
+      let fail = message => {
+        ({ ..state, status: Failed(message), }, @rabbita.none)
       }
-      match result {
-        Err(error) =>
-          (
-            {
-              ..model,
-              dialog: Goto({ ..context, pending: false, }),
-              dialog_error: error.message(),
-            },
-            @rabbita.none,
-          )
-        Ok(entries) => {
-          let (model, command) = model.navigate_to_directory(context.pane, path)
-          let pane = model.pane_at(context.pane)
-          let pane = {
-            ..pane.with_entries(
-              entries,
-              model.sort_order(context.pane),
-              filter?=model.entry_filter(context.pane),
-            ),
-            request_id: pane.request_id + 1,
-            loading: Ready,
-            refresh_pending: false,
+      match msg {
+        Input(input) => ({ ..state, input, status: Editing, }, @rabbita.none)
+        Submit => {
+          guard state.status != Opening else { return (state, @rabbita.none) }
+          guard !state.input.is_empty() else {
+            return fail("Directory path is required")
           }
+          let path = directory.resolve(parse_user_path(state.input)) catch {
+            error => return fail(error.to_string())
+          }
+          let request_id = state.request_id + 1
+          let include_markers = appearance != Plain
+          let request = @tuzi.ListingRequest::{ path, include_markers, }
           (
-            { ..model, panes: set_pane(model.panes, context.pane, pane), },
-            @rabbita.batch([command, @dialog.close(DialogId)]),
+            { ..state, request_id, status: Opening, },
+            request_api("/api/list", body=ToJson::to_json(request), result => {
+              send(Loaded(request_id, path, result))
+            }),
           )
         }
+        Loaded(request_id, path, result) => {
+          guard state.status == Opening && state.request_id == request_id else {
+            return (state, @rabbita.none)
+          }
+          match result {
+            Err(error) => fail(error.message())
+            Ok(entries) => (state, emit(GotoLoaded(pane, path, entries)))
+          }
+        }
       }
-    }
-  }
-}
-
-///|
-fn Model::submit_goto(
-  model : Model,
-  context : GotoContext,
-  emit : Emit[Msg],
-) -> (Model, Cmd) {
-  guard !context.pending else { return (model, @rabbita.none) }
-  guard !context.input.is_empty() else {
-    return (
-      { ..model, dialog_error: "Directory path is required", },
-      @rabbita.none,
-    )
-  }
-  let path = context.directory.resolve(parse_user_path(context.input)) catch {
-    error =>
-      return ({ ..model, dialog_error: error.to_string(), }, @rabbita.none)
-  }
-  let revision = model.dialog_revision + 1
-  let include_markers = model.entry_appearance != Plain
-  (
-    { ..model, dialog: Goto({ ..context, pending: true, }), dialog_error: "", },
-    request_api(
-      "/api/list",
-      body=ToJson::to_json(@tuzi.ListingRequest::{ path, include_markers, }),
-      result => emit(GotoEvent(Loaded(revision, path, result))),
-    ),
+    },
   )
-}
-
-///|
-fn goto_dialog(context : GotoContext, error : String, emit : Emit[Msg]) -> Html {
-  modal("Go to directory", emit, [
-    dialog_input(
-      "Directory path:",
-      context.input,
-      error,
-      emit,
-      description="Enter an absolute path or a path relative to \{context.directory}. Use / as the path separator.",
-    ),
-    dialog_confirm_footer_view(
-      label=if context.pending { "Opening…" } else { "Go" },
-      on_confirm=emit(DialogSubmit),
-      disabled=context.pending,
-    ),
-  ])
+  state.view(state => {
+    let submit = send(Submit)
+    let pending = state.status == Opening
+    let error = if state.status is Failed(message) { message } else { "" }
+    modal("Go to directory", emit, submit~, [
+      dialog_input(
+        "Directory path:",
+        state.input,
+        error,
+        send.map(input => Input(input)),
+        submit,
+        description="Enter an absolute path or a path relative to \{directory}. Use / as the path separator.",
+      ),
+      dialog_confirm_footer_view(
+        label=if pending { "Opening…" } else { "Go" },
+        on_confirm=submit,
+        disabled=pending,
+      ),
+    ])
+  })
 }

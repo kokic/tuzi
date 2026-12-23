@@ -47,14 +47,7 @@ fn create_file_browser() -> Val[Html] {
         @rabbita.batch([request_startup(emit), task_socket_cmd(0, emit)]),
       )
     },
-    update=(model, msg, emit) => {
-      let (next, command) = Model::update(model, msg, emit, toast_send)
-      if model.dialog is Nil && next.dialog != Nil {
-        (next, @rabbita.batch([command, @dialog.show(DialogId)]))
-      } else {
-        (next, command)
-      }
-    },
+    update=(model, msg, emit) => Model::update(model, msg, emit, toast_send),
     subscriptions=Model::subscriptions,
   )
   let dialog = dialog_view(model, emit).view2(global_command_view(emit), (

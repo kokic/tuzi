@@ -1,206 +1,110 @@
 ///|
-#derive(Eq)
-priv enum FontPreviewState {
-  Loading
-  Loaded(Result[Unit, String])
+const FontSample : String =
+  #|天地玄黄，宇宙洪荒。
+  #|The quick brown fox jumps over the lazy dog.
+  #|ABCDEFGHIJKLMNOPQRSTUVWXYZ
+  #|abcdefghijklmnopqrstuvwxyz
+  #|0123456789 !?.,:;()[]{}"
+
+///|
+priv suberror PreviewStyle {
+  FontFace(String, Path)
 }
 
 ///|
-#derive(Eq)
-priv struct FontPreview {
-  state : FontPreviewState
-  text : String
-}
-
-///|
-fn FontPreview::initialize() -> FontPreview {
-  {
-    state: Loading,
-    text: (
-      #|天地玄黄，宇宙洪荒。
-      #|The quick brown fox jumps over the lazy dog.
-      #|ABCDEFGHIJKLMNOPQRSTUVWXYZ
-      #|abcdefghijklmnopqrstuvwxyz
-      #|0123456789 !?.,:;()[]{}"
-    ),
-  }
-}
-
-///|
-fn InfoContext::font_family(context : InfoContext) -> String {
-  "tuzi-font-preview-\{context.id}"
-}
-
-///|
-priv suberror FontPreviewSubscription {
-  Load(String, String, (Result[Unit, String]) -> Cmd)
-}
-
-///|
-let font_preview_subscription_loader : @sub.SubLoader = @sub.SubLoader((
-  payload,
-  scheduler,
-) => {
-  guard payload is FontPreviewSubscription::Load(family, url, callback) else {
-    return None
-  }
-  let handler = Ref(callback)
-  let active = Ref(true)
-  let registered : Array[@js.Value] = []
-  let fonts : @js.Value = @dom.Document::from(@dom.document()).get_with_string(
-    "fonts",
-  )
-  scheduler.add(
-    @rabbita.effect(() => {
-      guard active.val else { return }
-      try {
-        let faces = @async.all([
-          () => load_font_face(family, url),
-          () => load_font_face("\{family}-notdef", "/fonts/AND-Regular.woff2"),
-        ])
-        guard active.val else { return }
-        for face in faces {
-          let _ : @js.Value = @js.Error_::wrap(() => {
-            fonts.apply_with_string("add", [face])
-          })
-          registered.push(face)
-        }
-        scheduler.add((handler.val)(Ok(())))
-      } catch {
-        error =>
-          if active.val {
-            scheduler.add((handler.val)(Err(error.to_string())))
-          }
-      }
-    }),
-  )
+// The rule belongs to the information component, not to its currently visible
+// page. Only this synchronous subscription can change the document stylesheet.
+let preview_style_loader : @sub.SubLoader = @sub.SubLoader((payload, _) => {
+  guard payload is PreviewStyle::FontFace(family, path) else { return None }
+  let document = @dom.document()
+  guard document.get_head() is Some(head) else { return None }
+  let style = document.create_element("style")
+  let css = "@font-face { font-family: '\{family}'; src: url(\"\{path.file_url()}\"); }"
+  style.append_child(document.create_text_node(css).as_node())
+  head.append_child(style.as_node())
   Some({
-    unload: _ => {
-      active.val = false
-      for face in registered {
-        let _ : Bool = fonts.apply_with_string("delete", [face])
-      }
-    },
-    update_tagger: payload => {
-      guard payload is FontPreviewSubscription::Load(_, _, callback) else {
-        return
-      }
-      handler.val = callback
-    },
+    unload: _ => head.remove_child(style.as_node()),
+    update_tagger: _ => (),
   })
 })
 
 ///|
-fn Model::font_preview_subscription(
-  model : Model,
-  emit : Emit[Msg],
-) -> @sub.Sub {
-  guard model.dialog is Info(context) && context.font_preview is Some(_) else {
-    return @sub.none
-  }
-  @sub.custom_sub(
-    context.font_family(),
-    Local,
-    FontPreviewSubscription::Load(
-      context.font_family(),
-      context.path.file_url(),
-      result => emit(FontPreviewLoaded(context.id, result)),
-    ),
-    font_preview_subscription_loader,
+async fn load_font_family(family : String) -> Unit {
+  let fonts : @js.Value = @dom.Document::from(@dom.document()).get_with_string(
+    "fonts",
   )
-}
-
-///|
-async fn load_font_face(family : String, url : String) -> @js.Value {
-  let source = "url(\{ToJson::to_json(url).stringify()})"
-  let face : @js.Value = @js.Error_::wrap(() => {
-    @js.globalThis.new_with_string("FontFace", [family, source])
-  })
-  let loading : @js.Promise[@js.Value] = face.apply_with_string(
+  guard !fonts.is_undefined() else { fail("Font loading is unavailable") }
+  let loading : @js.Promise[FixedArray[@js.Value]] = fonts.apply_with_string(
     "load",
-    ([] : FixedArray[@js.Value]),
+    ["16px '\{family}'"],
   )
-  loading.wait()
+  // FontFaceSet.load also resolves when the document has no matching face.
+  guard !loading.wait().is_empty() else { fail("No matching font: \{family}") }
 }
 
 ///|
-fn Model::receive_font_preview(
-  model : Model,
-  id : Int32,
-  result : Result[Unit, String],
-) -> Model {
-  guard model.dialog is Info(context) &&
-    context.id == id &&
-    context.font_preview is Some(preview) &&
-    preview.state is Loading else {
-    return model
-  }
-  {
-    ..model,
-    dialog: Info({
-      ..context,
-      font_preview: Some({ ..preview, state: Loaded(result), }),
-    }),
-  }
-}
-
-///|
-fn Model::with_font_preview_text(model : Model, text : String) -> Model {
-  guard model.dialog is Info(context) && context.font_preview is Some(preview) else {
-    return model
-  }
-  {
-    ..model,
-    dialog: Info({ ..context, font_preview: Some({ ..preview, text, }), }),
-  }
-}
-
-///|
-fn InfoContext::font_preview_view(
-  context : InfoContext,
-  preview : FontPreview,
-  emit : Emit[Msg],
-) -> Html {
-  let input_id = "font-preview-text-\{context.id}"
-  div(
-    style=["margin-bottom: 12px"],
-    match preview.state {
-      Loading => centered_loading_view("Loading font…")
-      Loaded(Err(error)) =>
-        @rui.alert(variant=Destructive, [
-          @rui.alert_title("Unable to load font"),
-          @rui.alert_description(error),
-        ])
-      Loaded(Ok(_)) =>
-        div([
-          @rui.field([
-            @rui.field_label(for_=input_id, "Preview text"),
-            @rui.textarea(
-              id=input_id,
-              value=preview.text,
-              rows=5,
-              placeholder="Type text to preview this font…",
-              on_input=emit.map(text => FontPreviewInput(text)),
-              style=[
-                @presentation.preview_font_style(context.font_family()),
-                "font-size: var(--tuzi-font-preview-size)",
-                "font-weight: var(--tuzi-weight-ui)",
-                "font-style: normal",
-                "font-synthesis: none",
-                "line-height: 1.6",
-                "white-space: pre-wrap",
-                "max-height: 45dvh",
-                "overflow-y: auto",
-              ],
-            ),
-          ]),
-          p(
-            style=[
-              "margin: 12px 0 0", "font-size: var(--tuzi-secondary-size)", "color: var(--rui-muted-foreground)",
-            ],
-            "Crossed boxes indicate characters missing from this font.",
-          ),
-        ])
+fn font_preview(id : Int32, path : Path) -> Val[Html] {
+  let family = "tuzi-font-preview-\{id}"
+  let (text, set_text) = @rabbita.create_state(
+    FontSample,
+    update=(_, text, _) => (text, @rabbita.none),
+    subscriptions=(_, _) => {
+      @sub.custom_sub(
+        family,
+        Local,
+        PreviewStyle::FontFace(family, path),
+        preview_style_loader,
+      )
     },
   )
+  let status = @rabbita.create_resource(inject => {
+    @rabbita.attempt(result => inject(result), () => {
+      ignore(
+        @async.all([
+          () => load_font_family(family),
+          () => load_font_family("tuzi-notdef"),
+        ]),
+      )
+    })
+  })
+  let input_id = "font-preview-text-\{id}"
+  status.view2(text, (status, text) => {
+    div(
+      style=["margin-bottom: 12px"],
+      match status {
+        Pending => centered_loading_view("Loading font…")
+        Failed(error) => file_preview_error_view("Unable to load font", error)
+        Loaded(_) =>
+          div([
+            @rui.field([
+              @rui.field_label(for_=input_id, "Preview text"),
+              @rui.textarea(
+                id=input_id,
+                value=text,
+                rows=5,
+                placeholder="Type text to preview this font…",
+                on_input=set_text,
+                style=[
+                  @presentation.preview_font_style(family),
+                  "font-size: var(--tuzi-font-preview-size)",
+                  "font-weight: var(--tuzi-weight-ui)",
+                  "font-style: normal",
+                  "font-synthesis: none",
+                  "line-height: 1.6",
+                  "white-space: pre-wrap",
+                  "max-height: 45dvh",
+                  "overflow-y: auto",
+                ],
+              ),
+            ]),
+            p(
+              style=[
+                "margin: 12px 0 0", "font-size: var(--tuzi-secondary-size)", "color: var(--rui-muted-foreground)",
+              ],
+              "Crossed boxes indicate characters missing from this font.",
+            ),
+          ])
+      },
+    )
+  })
 }

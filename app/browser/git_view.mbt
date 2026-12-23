@@ -1,31 +1,60 @@
 ///|
-fn git_info_dialog(
-  context : GitContext,
-  jobs : TaskState,
+fn GitState::view(
+  self : GitState,
+  path : Path,
+  panel : GitPanel,
+  page : Html,
+  send : Emit[GitMsg],
   emit : Emit[Msg],
-  error~ : String = "",
 ) -> Html {
-  let content = git_info_content(
-    context,
-    latest_git_task(jobs.items, context.entry.path),
-    jobs.submitting,
-    emit,
-  )
-  context.entry.dialog(content, emit, tall=true, error~)
+  let stale = panel.info is Some(info) && !self.step.valid(info)
+  let disabled = panel.disabled || panel.info is None || stale
+  let error = if stale {
+    "The Git target has changed. Return to the panel and select it again."
+  } else if !panel.error.is_empty() {
+    panel.error
+  } else {
+    self.error
+  }
+  let submit = send(GitSubmit)
+  let back = send(GitBack)
+  match self.step {
+    Panel | Opening | Submitting => page
+    Rename(_, input) =>
+      modal(
+        "Rename branch",
+        emit,
+        back~,
+        submit?=if disabled { None } else { Some(submit) },
+        [
+          dialog_input(
+            "New branch name:",
+            input,
+            error,
+            send.map(input => GitInput(input)),
+            submit,
+          ),
+          dialog_confirm_footer_view(label="OK", on_confirm=submit, disabled~),
+        ],
+      )
+    Confirm(confirm) =>
+      destructive_confirm_dialog(
+        "\{confirm.action}?",
+        confirm.description,
+        [("Target", confirm.target), ("Repository", path.dirname().to_string())],
+        emit,
+        submit,
+        action=confirm.action,
+        error~,
+        disabled~,
+        back~,
+      )
+  }
 }
 
 ///|
-fn git_info_content(
-  context : GitContext,
-  task : Task?,
-  submitting : Bool,
-  emit : Emit[Msg],
-) -> Array[Html] {
-  let id = context.entry.id
-  let panel = context.panel
-  let disabled = panel.loading ||
-    submitting ||
-    task.map_or(false, task => task.status.is_active())
+fn git_info_content(panel : GitPanel, send : Emit[GitMsg]) -> Array[Html] {
+  let disabled = panel.disabled
   let current = panel.info.map_or([], info => {
     guard info.available else { return [] }
     if info.current.is_empty() {
@@ -37,7 +66,7 @@ fn git_info_content(
       ]
     }
   })
-  let output = git_output_view(panel, task)
+  let output = git_output_view(panel)
   [
     div(
       class="tuzi-section",
@@ -51,7 +80,7 @@ fn git_info_content(
             size=Sm,
             disabled~,
             title="Reload branch information",
-            on_click=emit(GitEvent(GitRefresh(id))),
+            on_click=send(GitRefresh),
             "Refresh",
           ),
         ]),
@@ -67,13 +96,15 @@ fn git_info_content(
             ]
           Some(info) =>
             [
-              git_toolbar(id, info, disabled, emit),
-              ..if panel.loading || !panel.error.is_empty() || task is Some(_) {
+              git_toolbar(info, disabled, send),
+              ..if panel.loading ||
+                !panel.error.is_empty() ||
+                panel.task is Some(_) {
                 [output]
               },
-              git_branch_list(id, info, disabled, emit, remote=false),
-              git_branch_list(id, info, disabled, emit, remote=true),
-              git_worktree_controls(id, info, disabled, emit),
+              git_branch_list(info, disabled, send, remote=false),
+              git_branch_list(info, disabled, send, remote=true),
+              git_worktree_controls(info, disabled, send),
             ]
         },
       ],
@@ -83,10 +114,9 @@ fn git_info_content(
 
 ///|
 fn git_toolbar(
-  id : Int32,
   info : @tuzi.GitInfo,
   disabled : Bool,
-  emit : Emit[Msg],
+  send : Emit[GitMsg],
 ) -> Html {
   fn action(label : String, title : String, operation : GitOperation) -> Html {
     @rui.button(
@@ -94,7 +124,7 @@ fn git_toolbar(
       size=Sm,
       disabled=disabled || (info.current.is_empty() && operation != Prune),
       title~,
-      on_click=emit(GitEvent(GitRun(id, operation))),
+      on_click=send(GitRun(operation)),
       label,
     )
   }
@@ -172,12 +202,11 @@ fn git_row(
 
 ///|
 fn git_delete_buttons(
-  id : Int32,
   target : String,
   disabled : Bool,
   normal : (GitOperation, String),
   force : (GitOperation, String),
-  emit : Emit[Msg],
+  send : Emit[GitMsg],
 ) -> Array[Html] {
   fn button(label : String, action : (GitOperation, String)) -> Html {
     let (operation, title) = action
@@ -187,7 +216,7 @@ fn git_delete_buttons(
       disabled~,
       title~,
       attrs=@html.Attrs::build().aria_label(label + " " + target),
-      on_click=emit(GitEvent(GitRun(id, operation))),
+      on_click=send(GitRun(operation)),
       label,
     )
   }

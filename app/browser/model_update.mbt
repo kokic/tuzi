@@ -6,11 +6,6 @@ fn Model::update(
   toast_send : Ref[ToastSender?],
 ) -> (Model, Cmd) {
   let (updated, command) = model.update_message(msg, emit, toast_send)
-  let updated = if updated.dialog != model.dialog {
-    { ..updated, dialog_revision: model.dialog_revision + 1, }
-  } else {
-    updated
-  }
   let (updated, listings) = updated.load_pending_panes(emit)
   let location_changed = updated.active != model.active ||
     updated.panes.0.current.path != model.panes.0.current.path ||
@@ -20,7 +15,12 @@ fn Model::update(
   } else {
     @rabbita.none
   }
-  (updated, @rabbita.batch([command, listings, location]))
+  let show = if updated.dialog_id != model.dialog_id && updated.dialog != Nil {
+    show_dialog()
+  } else {
+    @rabbita.none
+  }
+  (updated, @rabbita.batch([command, listings, location, show]))
 }
 
 ///|
@@ -38,7 +38,10 @@ fn Model::update_message(
     PaneEvent(msg) => model.update_panes(msg, emit)
     SyncPanePath => model.sync_other_pane_path()
     BookmarkEvent(msg) => model.update_bookmarks(msg, emit)
-    GotoEvent(msg) => model.update_goto(msg)
+    GotoOpen(pane, directory) =>
+      (model.open_dialog(Goto(pane, directory)), @rabbita.none)
+    GotoLoaded(pane, path, entries) =>
+      model.apply_goto(pane, path, entries, emit)
     Key(kb) => model.handle_keyboard_event(kb, emit)
     SortCycle(idx) => (model.cycle_sort_order(idx), @rabbita.none)
     SortChanged(idx, sort) => (model.with_sort_order(idx, sort), @rabbita.none)
@@ -62,42 +65,24 @@ fn Model::update_message(
     OpenWith(target, id) => model.execute_opener(target, id, emit)
     EntryAction(idx, view_id, name, action) =>
       model.execute_entry_action(idx, view_id, name, action, emit)
-    MarkdownEvent(msg) => model.update_markdown(msg, emit)
-    TextPreviewLoaded(id, result) =>
-      (model.receive_text_preview(id, result), @rabbita.none)
-    SessionPreviewLoaded(id, result) =>
-      (model.receive_session_preview(id, result), @rabbita.none)
-    FontPreviewLoaded(id, result) =>
-      (model.receive_font_preview(id, result), @rabbita.none)
-    FontPreviewInput(text) =>
-      (model.with_font_preview_text(text), @rabbita.none)
-    GitEvent(msg) => model.update_git(msg, emit)
+    FromDialog(id, message) => {
+      guard model.dialog != Nil && model.dialog_id == id else {
+        return (model, @rabbita.none)
+      }
+      model.update_message(message, emit, toast_send)
+    }
+    FollowLink(target, fragment) => model.open_default(target, emit, fragment?)
+    ShowInfo(path, entry) =>
+      (model.open_dialog(Info(path, entry)), @rabbita.none)
+    SubmitFiles(operations, rejected) =>
+      model.submit_dialog_files(operations, rejected, emit)
+    SubmitGit(path, operation, receive) =>
+      model.submit_git(path, operation, receive, emit)
     TaskEvent(msg) => model.update_tasks(msg, emit)
-    LinkTargetLoaded(id, result) =>
-      (model.receive_link_target(id, result), @rabbita.none)
-    LinkPathInput(value) =>
-      (
-        model.update_link_fields(fields => { ..fields, path: value, }),
-        @rabbita.none,
-      )
-    LinkTargetInput(value) =>
-      (
-        model.update_link_fields(fields => { ..fields, target: Some(value), }),
-        @rabbita.none,
-      )
-    ZipLevelChanged(value) => model.set_archive_compression_level(value)
-    ActivityOpen =>
-      ({ ..model, dialog: Activity, dialog_error: "", }, @rabbita.none)
-    NewEntrySubmit(kind) => model.submit_dialog(emit, new_entry_kind=kind)
-    HelpOpen => ({ ..model, dialog: Help, dialog_error: "", }, @rabbita.none)
+    ActivityOpen => (model.open_dialog(Activity), @rabbita.none)
+    HelpOpen => (model.open_dialog(Help), @rabbita.none)
     FilterChanged(idx, text) => (model.with_filter(idx, text), @rabbita.none)
-    DialogInput(text) =>
-      (
-        { ..model, dialog: model.dialog.with_input(text), dialog_error: "", },
-        @rabbita.none,
-      )
-    DialogCancel => model.cancel_dialog()
-    DialogSubmit => model.submit_dialog(emit)
+    DialogCancel => (model.close_dialog(), @rabbita.none)
     Toast(title, description, variant) =>
       (
         model,

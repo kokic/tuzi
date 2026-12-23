@@ -13,17 +13,16 @@ priv enum TaskMsg {
 
 ///|
 priv enum SubmissionContext {
-  Background
-  Files(FileSubmission)
-  GitDialog(dialog_revision~ : Int32, context~ : GitContext, restore~ : Dialog)
+  Files(SelectionSubmission?, Emit[String]?)
+  Git(Emit[Result[Unit, String]])
 }
 
 ///|
-priv struct FileSubmission {
-  dialog_revision : Int32
-  progress : ProgressBatch
-  input_dialog : Dialog?
-  selection : SelectionSubmission?
+#derive(Eq)
+priv enum PendingSubmission {
+  Idle
+  Files(Int32, ProgressBatch)
+  Git
 }
 
 ///|
@@ -33,7 +32,7 @@ priv struct TaskState {
   session : String
   revision : Int32
   connection : TaskConnection
-  submitting : Bool
+  pending : PendingSubmission
   sync_error : String
   submit_error : String
 }
@@ -50,10 +49,15 @@ fn TaskState::initialize() -> TaskState {
       retry_delay: 1_000,
       received: false,
     },
-    submitting: false,
+    pending: Idle,
     sync_error: "",
     submit_error: "",
   }
+}
+
+///|
+fn TaskState::submitting(self : TaskState) -> Bool {
+  self.pending != Idle
 }
 
 ///|

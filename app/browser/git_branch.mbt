@@ -24,8 +24,15 @@ fn git_branch_can_delete(
 }
 
 ///|
-fn git_branch_can_rename(branch : @tuzi.GitBranch) -> Bool {
-  branch.local_name() is Some(_)
+fn git_rename_target(
+  info : @tuzi.GitInfo,
+  reference : String,
+) -> @tuzi.GitBranch? {
+  info.branches
+  .iter()
+  .find_first(branch => {
+    branch.reference == reference && branch.local_name() is Some(_)
+  })
 }
 
 ///|
@@ -38,59 +45,4 @@ fn git_branch_title(
     return action
   }
   action + " · checked out in worktree " + worktree.path.to_string()
-}
-
-///|
-fn Model::open_git_rename(
-  model : Model,
-  id : Int32,
-  reference : String,
-) -> Model {
-  guard model.dialog is GitInfo(context) &&
-    context.entry.id == id &&
-    model.git_idle(context) &&
-    context.panel.info is Some(info) else {
-    return model
-  }
-  guard info.branches
-    .iter()
-    .find_first(branch => {
-      branch.reference == reference && git_branch_can_rename(branch)
-    })
-    is Some(branch) else {
-    return model
-  }
-  {
-    ..model,
-    dialog: GitRenameInput(
-      context~,
-      reference=branch.reference,
-      input=branch.name,
-    ),
-    dialog_error: "",
-  }
-}
-
-///|
-fn Model::submit_git_rename(
-  model : Model,
-  context : GitContext,
-  reference : String,
-  input : String,
-  emit : Emit[Msg],
-) -> (Model, Cmd) {
-  guard !input.is_empty() else {
-    return ({ ..model, dialog_error: "Name is required", }, @rabbita.none)
-  }
-  guard model.git_idle(context) &&
-    context.panel.info is Some(info) &&
-    info.available else {
-    return (model, @rabbita.none)
-  }
-  model.submit_git_dialog_task(
-    context,
-    RenameBranch(reference, input),
-    restore=model.dialog,
-    emit,
-  )
 }

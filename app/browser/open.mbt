@@ -3,6 +3,7 @@ fn Model::open_default(
   model : Model,
   target : OpenTarget,
   emit : Emit[Msg],
+  fragment? : String,
 ) -> (Model, Cmd) {
   guard model.openers is Some(registry) else { return (model, @rabbita.none) }
   guard target.entry.kind is Ok(kind) else {
@@ -18,7 +19,7 @@ fn Model::open_default(
     )
   }
   let association = registry.for_entry(target.entry.name, is_dir=kind.is_dir())
-  model.execute_opener(target, association.default_opener, emit)
+  model.execute_opener(target, association.default_opener, emit, fragment?)
 }
 
 ///|
@@ -27,6 +28,7 @@ fn Model::execute_opener(
   target : OpenTarget,
   id : String,
   emit : Emit[Msg],
+  fragment? : String,
 ) -> (Model, Cmd) {
   guard model.openers is Some(registry) &&
     registry.openers.get(id) is Some(opener) else {
@@ -43,34 +45,25 @@ fn Model::execute_opener(
     is_dir=target.entry.is_dir(),
   )
   guard association.openers.contains(id) else { return (model, @rabbita.none) }
-  let model = { ..model, dialog: Nil, dialog_error: "", }
+  let model = model.close_dialog()
   match opener.action {
     Browse => model.navigate_to_directory(target.pane, target.path)
     Dialog(kind) =>
       match kind {
-        Markdown => model.open_markdown(target.path, target.pane, emit)
-        Text => model.open_text_preview(target.path, emit)
-        Session => model.open_session_preview(target.path, emit)
-        Font | Image => model.open_info_dialog(target, emit)
+        Markdown =>
+          (
+            model.open_dialog(Markdown(target.path, target.pane, fragment)),
+            @rabbita.none,
+          )
+        Text => (model.open_dialog(TextPreview(target.path)), @rabbita.none)
+        Session =>
+          (model.open_dialog(SessionPreview(target.path)), @rabbita.none)
+        Font | Image =>
+          (model.open_dialog(Info(target.path, target.entry)), @rabbita.none)
       }
     Browser => (model, open_new_tab(target.path.file_url()))
-    ExtractZip => {
-      let name = target.entry.name
-      let stem = name
-        .rev_find(".")
-        .map_or(name, dot => name.exact_view(end=dot).to_owned())
-      let directory = if stem.is_empty() { "archive" } else { stem }
-      (
-        {
-          ..model,
-          dialog: UnzipInput(
-            source=target.path,
-            input=target.path.dirname().join(Path("./\{directory}")).to_string(),
-          ),
-        },
-        @rabbita.none,
-      )
-    }
+    ExtractZip =>
+      (model.open_dialog(FileForm(Unzip(source=target.path))), @rabbita.none)
     External =>
       (
         model,

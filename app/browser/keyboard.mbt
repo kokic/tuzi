@@ -6,19 +6,7 @@ fn Model::handle_keyboard_event(
 ) -> (Model, Cmd) {
   let key = kb.key()
   match () {
-    _ if model.dialog != Nil => {
-      guard !kb.ctrl_key() &&
-        !kb.meta_key() &&
-        !kb.alt_key() &&
-        !kb.is_composing() &&
-        !kb.repeat() else {
-        return (model, @rabbita.none)
-      }
-      match key {
-        "Enter" => model.submit_dialog(emit)
-        _ => (model, @rabbita.none)
-      }
-    }
+    _ if model.dialog != Nil => (model, @rabbita.none)
     _ if model.editing =>
       match key {
         "Escape" =>
@@ -60,9 +48,7 @@ fn Model::handle_keyboard_event(
         "g" if !kb.repeat() && !kb.is_composing() =>
           (
             model,
-            emit(
-              GotoEvent(Open(model.active, model.pane_at(model.active).path)),
-            ),
+            emit(GotoOpen(model.active, model.pane_at(model.active).path)),
           )
         "d" => (model, emit(FileActionEvent(DeleteOpen)))
         "i" => (model, emit(FileActionEvent(InfoOpen)))
@@ -89,7 +75,7 @@ fn Model::handle_keyboard_event(
 ///|
 fn handle_dialog_keyboard_event(
   event : @dom.KeyboardEvent,
-  emit : Emit[Msg],
+  submit : Cmd?,
 ) -> Cmd {
   let target = event.target().to_element()
   guard !target.map_or(false, element => element.closest("textarea") is Some(_)) else {
@@ -116,8 +102,9 @@ fn handle_dialog_keyboard_event(
       }) else {
         return @rabbita.none
       }
+      guard submit is Some(command) else { return @rabbita.none }
       event.prevent_default()
-      emit(DialogSubmit)
+      command
     }
     _ => @rabbita.none
   }

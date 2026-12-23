@@ -76,7 +76,7 @@ fn Model::handle_task_socket(
           connection: { ..connection, retry_delay: 1_000, received: true, },
         },
       }
-      model.receive_tasks(snapshot, emit)
+      (model.receive_tasks(snapshot), @rabbita.none)
     }
     Closed(_) | Errored =>
       model.retry_task_socket(generation, "Task connection lost", emit)

@@ -2,7 +2,7 @@
 fn InfoContext::fields_view(
   context : InfoContext,
   emit : Emit[Msg],
-  error~ : String = "",
+  link_rows : Array[Html],
 ) -> Array[Html] {
   let entry = context.entry
   let path = context.path.to_string()
@@ -34,26 +34,7 @@ fn InfoContext::fields_view(
         ),
       ]
     },
-    ..context.link.map_or([], fields => {
-      [
-        info_input_row(
-          id="link-path",
-          label="Full link path:",
-          value=fields.path,
-          error~,
-          autofocus=true,
-          on_input=emit.map(value => LinkPathInput(value)),
-        ),
-        info_input_row(
-          id="link-target",
-          label="Full target path:",
-          value=fields.target.unwrap_or(""),
-          error="",
-          loading=fields.target is None && error.is_empty(),
-          on_input=emit.map(value => LinkTargetInput(value)),
-        ),
-      ]
-    }),
+    ..link_rows,
     info_row(
       "Type",
       match entry.kind {

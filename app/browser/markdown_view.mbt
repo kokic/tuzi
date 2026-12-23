@@ -32,21 +32,28 @@ fn MarkdownView::icon(self : MarkdownView) -> Html {
 }
 
 ///|
-fn MarkdownContext::dialog(context : MarkdownContext, emit : Emit[Msg]) -> Html {
-  let (dirty, saving, save_error) = match context.content {
-    Loaded(Ok(document)) =>
-      (document.draft is Some(_), document.saving, document.save_error)
-    _ => (false, false, None)
+fn MarkdownContext::dialog(
+  context : MarkdownContext,
+  current : MarkdownView,
+  content : MarkdownContent,
+  send : Emit[MarkdownMsg],
+) -> Html {
+  let edit = match content {
+    Loaded(document) => document.edit
+    _ => Clean
   }
+  let dirty = edit != Clean
+  let saving = edit is Saving(_)
   modal(
     context.path.basename(),
-    emit,
+    context.emit,
     size=Reading,
     closedby=if dirty { "none" } else { "any" },
     show_close=!dirty,
+    prevent_cancel=dirty,
     [
       @rui.tabs_root(
-        value=context.view.label(),
+        value=current.label(),
         style=["flex: 1", "min-height: 0"],
         [
           @rui.tabs_list(
@@ -58,14 +65,14 @@ fn MarkdownContext::dialog(context : MarkdownContext, emit : Emit[Msg]) -> Html 
                 value=label,
                 id="markdown-tab-\{label}",
                 controls="markdown-panel-\{label}",
-                selected=context.view == view,
-                on_value_change=emit.map(_ => MarkdownEvent(ViewChanged(view))),
+                selected=current == view,
+                on_value_change=send.map(_ => ViewChanged(view)),
                 [view.icon(), span(label)],
               )
             }),
           ),
           ..[Preview, Code].map(view => {
-            let selected = context.view == view
+            let selected = current == view
             @rui.tabs_content(
               value=view.label(),
               id="markdown-panel-\{view.label()}",
@@ -79,12 +86,12 @@ fn MarkdownContext::dialog(context : MarkdownContext, emit : Emit[Msg]) -> Html 
                 "border: 1px solid var(--rui-border)",
                 "user-select: text",
                 "overflow-wrap: anywhere",
-                ..if selected && context.content is Loading {
+                ..if selected && content is Loading {
                   ["display: flex", "flex-direction: column"]
                 },
               ],
               if selected {
-                context.content_view(emit)
+                context.content_view(view, content, send)
               } else {
                 @html.nothing
               },
@@ -92,7 +99,7 @@ fn MarkdownContext::dialog(context : MarkdownContext, emit : Emit[Msg]) -> Html 
           }),
         ],
       ),
-      if save_error is Some(error) {
+      if edit is Draft(_, Some(error)) {
         @rui.alert(variant=Destructive, [
           @rui.alert_title("Unable to save Markdown"),
           @rui.alert_description(error),
@@ -113,7 +120,7 @@ fn MarkdownContext::dialog(context : MarkdownContext, emit : Emit[Msg]) -> Html 
         @rui.button(
           type_="button",
           disabled=!dirty || saving,
-          on_click=emit(MarkdownEvent(Save(context.id))),
+          on_click=send(Save),
           if saving {
             "Saving…"
           } else {
@@ -145,24 +152,30 @@ fn render_markdown_math(source : @markdown.MathSource) -> Html {
 ///|
 fn MarkdownContext::content_view(
   context : MarkdownContext,
-  emit : Emit[Msg],
+  view : MarkdownView,
+  content : MarkdownContent,
+  send : Emit[MarkdownMsg],
 ) -> Html {
-  match context.content {
+  match content {
     Loading => centered_loading_view("Loading Markdown…")
-    Loaded(Err(error)) =>
+    Failed(error) =>
       @rui.alert(variant=Destructive, [
         @rui.alert_title("Unable to load Markdown"),
         @rui.alert_description(error),
       ])
-    Loaded(Ok(document)) =>
-      match context.view {
+    Loaded(document) => {
+      let draft = match document.edit {
+        Clean => None
+        Draft(text, _) | Saving(text) => Some(text)
+      }
+      match view {
         Preview => {
           let links = Map([])
           @html.div(
-            id="markdown-document-\{context.id}",
-            attrs=context.preview_attributes(links, emit),
+            id=context.root_id,
+            attrs=markdown_preview_attributes(links, send),
             @markdown.markdown(
-              document.draft.unwrap_or(document.original),
+              draft.unwrap_or(document.original),
               render_math=render_markdown_math,
               escape_link=true,
               heading_anchors=false,
@@ -174,14 +187,9 @@ fn MarkdownContext::content_view(
         }
         Code =>
           @rui.textarea(
-            value=document.draft.map_or_else(
-              () => markdown_editor_text(document.original),
-              text => text,
-            ),
-            on_input=emit.map(text => {
-              MarkdownEvent(DraftChanged(context.id, text))
-            }),
-            read_only=document.saving,
+            value=draft.unwrap_or(document.normalized),
+            on_input=send.map(text => DraftChanged(text)),
+            read_only=document.edit is Saving(_),
             attrs=@html.Attrs::build().aria_label("Markdown source"),
             style=[
               @presentation.CONTENT_FONT_STYLE,
@@ -194,5 +202,6 @@ fn MarkdownContext::content_view(
             ],
           )
       }
+    }
   }
 }

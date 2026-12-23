@@ -16,6 +16,18 @@ priv enum ModalSize {
 }
 
 ///|
+// Several openings may coalesce into one render, including one that ends closed.
+fn show_dialog() -> Cmd {
+  @cmd.custom_cmd(kind=AfterRender, _ => {
+    if @dom.document().get_element_by_id(DialogId).to_option() is Some(element) &&
+      element.to_html_dialog_element() is Some(dialog) &&
+      !dialog.open() {
+      dialog.show_modal()
+    }
+  })
+}
+
+///|
 fn modal(
   title : String,
   emit : Emit[Msg],
@@ -24,10 +36,13 @@ fn modal(
   description? : String,
   closedby? : String,
   show_close~ : Bool = true,
+  submit? : Cmd,
+  back? : Cmd,
+  prevent_cancel~ : Bool = false,
 ) -> Html {
   let attrs = @html.Attrs::build()
     .aria_labelledby(DialogTitleId)
-    .on_keydown(event => handle_dialog_keyboard_event(event, emit))
+    .on_keydown(event => handle_dialog_keyboard_event(event, submit))
   if description is Some(_) {
     ignore(attrs.aria_describedby(DialogDescriptionId))
   }
@@ -40,7 +55,13 @@ fn modal(
     attrs~,
     closedby?,
     show_close~,
-    on_close=_ => emit(DialogCancel),
+    on_cancel?=if prevent_cancel { Some(@rabbita.none) } else { None },
+    on_close=_ => {
+      match back {
+        Some(command) => @rabbita.batch([command, show_dialog()])
+        None => emit(DialogCancel)
+      }
+    },
     style=[
       "overflow-wrap: anywhere",
       ..match size {

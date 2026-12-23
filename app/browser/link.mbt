@@ -22,100 +22,123 @@ fn Model::create_links_in_other_pane(
 
 ///|
 #derive(Eq)
-priv struct LinkFields {
+priv enum LinkTarget {
+  Loading
+  Failed(String)
+  Ready(String)
+}
+
+///|
+#derive(Eq)
+priv struct LinkEditor {
   path : String
-  target : String?
+  target : LinkTarget
+  status : FileFormStatus
 }
 
 ///|
-fn Dialog::map_info(
-  self : Dialog,
-  update : (InfoContext) -> InfoContext,
-) -> Dialog {
-  match self {
-    Info(context) => Info(update(context))
-    GitInfo(context) => GitInfo({ ..context, entry: update(context.entry), })
-    other => other
-  }
+priv enum LinkMsg {
+  Loaded(Result[Path, RequestFailure])
+  PathChanged(String)
+  TargetChanged(String)
+  Save
+  Rejected(String)
 }
 
 ///|
-fn request_link_target(context : InfoContext, emit : Emit[Msg]) -> Cmd {
-  request_api(
-    "/api/link",
-    body=ToJson::to_json(@tuzi.DirectoryRequest::{ path: context.path, }),
-    result => emit(LinkTargetLoaded(context.id, result)),
-  )
-}
-
-///|
-fn Model::update_link_fields(
-  model : Model,
-  update : (LinkFields) -> LinkFields,
-) -> Model {
-  {
-    ..model,
-    dialog: model.dialog.map_info(context => {
-      ..context,
-      link: context.link.map(update),
-    }),
-    dialog_error: "",
-  }
-}
-
-///|
-fn Model::receive_link_target(
-  model : Model,
-  request_id : Int32,
-  result : Result[Path, RequestFailure],
-) -> Model {
-  let context = match model.dialog {
-    Info(context) => context
-    GitInfo(context) => context.entry
-    _ => return model
-  }
-  guard context.id == request_id && context.link is Some({ target: None, .. }) else {
-    return model
-  }
-  match result {
-    Ok(target) =>
-      model.update_link_fields(fields => {
-        ..fields,
-        target: Some(target.to_string()),
-      })
-    Err(error) => { ..model, dialog_error: error.message(), }
-  }
-}
-
-///|
-fn Model::submit_info_link(
-  model : Model,
+fn InfoContext::link_dialog(
   context : InfoContext,
+  preview : Val[Html],
+  panel : Val[Array[Html]],
+  busy : Val[Bool],
   emit : Emit[Msg],
-) -> (Model, Cmd) {
-  guard context.link is Some(fields) else { return (model, @rabbita.none) }
-  guard !fields.path.is_empty() &&
-    fields.target is Some(target) &&
-    !target.is_empty() else {
-    return (
-      {
-        ..model,
-        dialog_error: "Enter the full link path and full target path",
-      },
-      @rabbita.none,
-    )
-  }
-  model
-  .start_file_operations(
-    [
-      EditLink(
-        source=context.path,
-        destination=parse_user_path(fields.path),
-        target=parse_user_path(target),
-      ),
-    ],
-    emit,
-    input_dialog=model.dialog,
+  tall~ : Bool,
+) -> Val[Html] {
+  let (editor, send) = @rabbita.create_state_with_input(
+    input=busy,
+    init=(send, _) => {
+      (
+        LinkEditor::{
+          path: context.path.to_string(),
+          target: Loading,
+          status: Editing,
+        },
+        request_api(
+          "/api/link",
+          body=ToJson::to_json(@tuzi.DirectoryRequest::{ path: context.path, }),
+          send.map(result => LinkMsg::Loaded(result)),
+        ),
+      )
+    },
+    update=(state, busy, msg : LinkMsg, send) => {
+      match msg {
+        Rejected(error) => ({ ..state, status: Failed(error), }, @rabbita.none)
+        _ if state.status is Submitting => (state, @rabbita.none)
+        Loaded(result) => {
+          guard state.target is Loading else { return (state, @rabbita.none) }
+          let target : LinkTarget = match result {
+            Ok(path) => Ready(path.to_string())
+            Err(error) => Failed(error.message())
+          }
+          ({ ..state, target, }, @rabbita.none)
+        }
+        PathChanged(path) =>
+          ({ ..state, path, status: Editing, }, @rabbita.none)
+        TargetChanged(value) =>
+          ({ ..state, target: Ready(value), status: Editing, }, @rabbita.none)
+        Save => {
+          guard !busy else { return (state, @rabbita.none) }
+          guard !state.path.is_empty() &&
+            state.target is Ready(target) &&
+            !target.is_empty() else {
+            return (
+              {
+                ..state,
+                status: Failed("Enter the full link path and full target path"),
+              },
+              @rabbita.none,
+            )
+          }
+          let operation = FileOperation::EditLink(
+            source=context.path,
+            destination=parse_user_path(state.path),
+            target=parse_user_path(target),
+          )
+          (
+            { ..state, status: Submitting, },
+            emit(
+              SubmitFiles([operation], Some(send.map(error => Rejected(error)))),
+            ),
+          )
+        }
+      }
+    },
   )
-  .unwrap_or((model, @rabbita.none))
+  editor.view4(preview, panel, busy, (state, preview, content, busy) => {
+    let rows = [
+      info_input_row(
+        id="link-path",
+        label="Full link path:",
+        value=state.path,
+        error=if state.status is Failed(error) { error } else { "" },
+        autofocus=true,
+        on_input=send.map(value => PathChanged(value)),
+      ),
+      info_input_row(
+        id="link-target",
+        label="Full target path:",
+        value=if state.target is Ready(text) { text } else { "" },
+        error=if state.target is Failed(error) { error } else { "" },
+        loading=state.target is Loading,
+        on_input=send.map(value => TargetChanged(value)),
+      ),
+    ]
+    information_view(
+      [preview, ..context.fields_view(emit, rows), ..content],
+      emit,
+      tall~,
+      submit=send(Save),
+      disabled=busy || state.status is Submitting,
+    )
+  })
 }

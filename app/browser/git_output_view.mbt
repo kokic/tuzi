@@ -1,35 +1,20 @@
 ///|
-fn git_output_view(panel : GitPanel, task : Task?) -> Html {
-  let active = task.map_or(false, task => task.status.is_active())
-  let running = task.map_or(false, task => task.status == Running)
-  let pending = panel.loading || running
-  let label = match () {
-    _ if running => "Git operation running…"
-    _ if active => "Git operation queued…"
-    _ if panel.loading => "Loading Git information…"
-    _ => "Output"
-  }
-  let task_error = task.map_or("", task => {
-    match task.status {
-      Failed(error) => error.message
-      _ => ""
-    }
-  })
-  let error = if panel.error.is_empty() { task_error } else { panel.error }
-  guard error.is_empty() else {
+fn git_output_view(panel : GitPanel) -> Html {
+  fn failure(message : String) -> Html {
     @rui.alert(variant=Destructive, [
       @rui.alert_title("Git error"),
-      @rui.alert_description(task_output_view(error)),
+      @rui.alert_description(task_output_view(message)),
     ])
   }
-  let output = task.map_or("Git output will appear here.", task => {
-    match task.status {
-      Completed(output) => "Completed.\n" + output
-      Queued => "Queued…"
-      Running => "Running…"
-      Failed(error) => error.message
-    }
-  })
+  guard panel.error.is_empty() else { return failure(panel.error) }
+  let title = if panel.loading { "Loading Git information…" } else { "Output" }
+  let (label, output, pending) = match panel.task.map(task => task.status) {
+    Some(Failed(error)) => return failure(error.message)
+    Some(Running) => ("Git operation running…", "Running…", true)
+    Some(Queued) => ("Git operation queued…", "Queued…", panel.loading)
+    Some(Completed(output)) => (title, "Completed.\n" + output, panel.loading)
+    None => (title, "Git output will appear here.", panel.loading)
+  }
   div(style=["display: grid", "gap: 8px", "min-width: 0"], [
     div(
       style=[

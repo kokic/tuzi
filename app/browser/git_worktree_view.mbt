@@ -1,9 +1,8 @@
 ///|
 fn git_worktree_controls(
-  id : Int32,
   info : @tuzi.GitInfo,
   disabled : Bool,
-  emit : Emit[Msg],
+  send : Emit[GitMsg],
 ) -> Html {
   div(class="tuzi-section", style=["padding-top: 12px", "gap: 8px"], [
     div(class="tuzi-section-header", [
@@ -17,7 +16,7 @@ fn git_worktree_controls(
         size=Sm,
         disabled~,
         title="git worktree prune",
-        on_click=emit(GitEvent(GitRun(id, PruneWorktrees))),
+        on_click=send(GitRun(PruneWorktrees)),
         "Prune stale",
       ),
     ]),
@@ -29,7 +28,7 @@ fn git_worktree_controls(
         .map(worktree => {
           (
             worktree.path.to_string(),
-            git_worktree_item(id, worktree, disabled, emit),
+            git_worktree_item(worktree, disabled, send),
           )
         }),
       ),
@@ -39,10 +38,9 @@ fn git_worktree_controls(
 
 ///|
 fn git_worktree_item(
-  id : Int32,
   worktree : @tuzi.GitWorktree,
   disabled : Bool,
-  emit : Emit[Msg],
+  send : Emit[GitMsg],
 ) -> Html {
   let path = worktree.path
   let branch = git_worktree_branch_label(worktree)
@@ -50,7 +48,7 @@ fn git_worktree_item(
   git_row(
     disabled=disabled || worktree.current || worktree.bare || worktree.prunable,
     title="\{branch}\n\{path}",
-    on_click=emit(GitEvent(GitWorktreeOpen(id, path))),
+    on_click=send(GitWorktreeOpen(path)),
     [
       span(class="tuzi-status-text", style=git_ref_style, branch),
       ..git_worktree_badges(worktree),
@@ -64,7 +62,6 @@ fn git_worktree_item(
       ),
     ],
     git_delete_buttons(
-      id,
       "worktree \{path}",
       disabled || !worktree.can_remove(),
       (RemoveWorktree(path), title),
@@ -76,7 +73,7 @@ fn git_worktree_item(
           title
         },
       ),
-      emit,
+      send,
     ),
   )
 }

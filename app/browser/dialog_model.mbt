@@ -1,41 +1,28 @@
 ///|
-priv enum NewEntryKind {
-  File
-  Folder
-}
-
-///|
 #derive(Eq)
 priv enum Dialog {
   Nil
   Help
   Activity
   Bookmarks(PaneSide)
-  BookmarkDeleteConfirm(side~ : PaneSide, path~ : Path)
-  Goto(GotoContext)
+  Goto(PaneSide, Path)
   TaskDetails(Int32)
-  Info(InfoContext)
-  Markdown(MarkdownContext)
-  TextPreview(TextPreviewContext)
-  SessionPreview(SessionPreviewContext)
-  GitInfo(GitContext)
-  DeleteConfirm(directory~ : Path, names~ : Array[String])
-  RenameInput(directory~ : Path, original~ : String, input~ : String)
-  ZipInput(
-    directory~ : Path,
-    names~ : Array[String],
-    input~ : String,
-    level~ : Int32,
-  )
-  UnzipInput(source~ : Path, input~ : String)
-  NewEntryInput(directory~ : Path, input~ : String)
-  GitRenameInput(context~ : GitContext, reference~ : String, input~ : String)
-  GitConfirm(
-    context~ : GitContext,
-    operation~ : GitOperation,
-    action~ : String,
-    target~ : String,
-    description~ : String,
-  )
+  Info(Path, Entry)
+  Markdown(Path, PaneSide, String?)
+  TextPreview(Path)
+  SessionPreview(Path)
+  FileForm(FileForm)
+  DeleteConfirm(Array[Path])
   Progress(ProgressBatch)
+}
+
+///|
+// Only a new opening changes identity, even when it targets the same file.
+fn Model::open_dialog(model : Model, dialog : Dialog) -> Model {
+  { ..model, dialog, dialog_id: model.dialog_id + 1, }
+}
+
+///|
+fn Model::close_dialog(model : Model) -> Model {
+  { ..model, dialog: Nil, }
 }

@@ -2,9 +2,23 @@
 const CommandDialogId : String = "tuzi-command-dialog"
 
 ///|
+priv enum CommandDialogMsg {
+  ViewBookmarks
+  Closed
+}
+
+///|
 fn global_command_view(emit : Emit[Msg]) -> Val[Html] {
+  let (_, send) = @rabbita.create_state(false, update=(pending, msg, _) => {
+    match msg {
+      CommandDialogMsg::ViewBookmarks => (true, @rabbita.none)
+      Closed =>
+        (false, if pending { emit(BookmarkEvent(Open)) } else { @rabbita.none })
+    }
+  })
   @rui.command_dialog(
     id=CommandDialogId,
+    on_close=_ => send(Closed),
     aria_label="Command",
     style=["width: min(40rem, calc(100vw - 2rem))"],
     attrs=@html.Attrs::build().on_keydown(event => {
@@ -28,7 +42,7 @@ fn global_command_view(emit : Emit[Msg]) -> Val[Html] {
               command_action_item(
                 scope~,
                 "Bookmarks: View All",
-                @rabbita.delay(emit(BookmarkEvent(Open)), 0),
+                send(ViewBookmarks),
               ),
             ]),
             @rui.command_separator(),

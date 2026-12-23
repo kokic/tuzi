@@ -9,123 +9,133 @@ priv enum MarkdownView {
 #derive(Eq)
 priv enum MarkdownContent {
   Loading
-  Loaded(Result[MarkdownDocument, String])
+  Failed(String)
+  Loaded(MarkdownDocument)
+}
+
+///|
+#derive(Eq)
+priv enum MarkdownEdit {
+  Clean
+  Draft(String, String?)
+  Saving(String)
 }
 
 ///|
 #derive(Eq)
 priv struct MarkdownDocument {
   original : String
-  draft : String?
-  saving : Bool
-  save_error : String?
-}
-
-///|
-fn markdown_editor_text(source : String) -> String {
-  source.replace_all(old="\r\n", new="\n").replace_all(old="\r", new="\n")
+  normalized : String
+  edit : MarkdownEdit
 }
 
 ///|
 fn MarkdownDocument::from_source(original : String) -> MarkdownDocument {
-  { original, draft: None, saving: false, save_error: None, }
+  // Conflict detection needs the exact source; textarea values always use LF.
+  let normalized = original
+    .replace_all(old="\r\n", new="\n")
+    .replace_all(old="\r", new="\n")
+  { original, normalized, edit: Clean, }
+}
+
+///|
+priv struct MarkdownContext {
+  root_id : String
+  path : Path
+  pane : PaneSide
+  emit : Emit[Msg]
 }
 
 ///|
 #derive(Eq)
-priv struct MarkdownContext {
-  id : Int32
-  path : Path
-  pane : PaneSide
+priv struct MarkdownState {
   view : MarkdownView
   content : MarkdownContent
-  fragment : String?
+  anchor_id : String?
   link_request : Int32
 }
 
 ///|
 priv enum MarkdownMsg {
-  Loaded(Int32, Result[String, String])
+  Loaded(Result[String, String])
   ViewChanged(MarkdownView)
-  DraftChanged(Int32, String)
-  Save(Int32)
-  Saved(Int32, String, Result[Unit, RequestFailure])
-  LinkClicked(Int32, MarkdownLink)
-  LinkLoaded(Int32, Int32, MarkdownLink, Result[Entry, RequestFailure])
+  DraftChanged(String)
+  Save
+  Saved(String, Result[Unit, RequestFailure])
+  LinkClicked(MarkdownLink)
+  LinkLoaded(Int32, MarkdownLink, Result[Entry, RequestFailure])
 }
 
 ///|
-fn Model::open_markdown(
-  model : Model,
+fn markdown_dialog(
+  id : Int32,
   path : Path,
   pane : PaneSide,
+  fragment : String?,
   emit : Emit[Msg],
-) -> (Model, Cmd) {
-  let id = model.dialog_revision + 1
-  (
-    {
-      ..model,
-      dialog: Markdown({
-        id,
-        path,
-        pane,
-        view: Preview,
-        content: Loading,
-        fragment: None,
-        link_request: 0,
-      }),
-      dialog_error: "",
+) -> Val[Html] {
+  let root_id = "markdown-document-\{id}"
+  let context : MarkdownContext = { root_id, path, pane, emit, }
+  let (state, send) = @rabbita.create_state_with_init(
+    init=(send : Emit[MarkdownMsg]) => {
+      let anchor_id = markdown_anchor_id(fragment)
+      (
+        { view: Preview, content: Loading, anchor_id, link_request: 0, },
+        @rabbita.perform(result => send(Loaded(result)), () => {
+          fetch_file_text(path)
+        }),
+      )
     },
-    @rabbita.perform(result => emit(MarkdownEvent(Loaded(id, result))), () => {
-      fetch_file_text(path)
-    }),
+    update=(state, msg, send) => context.update(state, msg, send),
   )
+  state
+  .map(state => (state.view, state.content))
+  .view(pair => context.dialog(pair.0, pair.1, send))
 }
 
 ///|
-fn Model::update_markdown(
-  model : Model,
+fn MarkdownContext::update(
+  context : MarkdownContext,
+  state : MarkdownState,
   msg : MarkdownMsg,
-  emit : Emit[Msg],
-) -> (Model, Cmd) {
-  guard model.dialog is Markdown(context) else { return (model, @rabbita.none) }
+  send : Emit[MarkdownMsg],
+) -> (MarkdownState, Cmd) {
+  let emit = context.emit
   match msg {
-    Loaded(id, result) => {
-      guard id == context.id else { return (model, @rabbita.none) }
-      let context = {
-        ..context,
-        content: Loaded(result.map(MarkdownDocument::from_source)),
+    Loaded(result) => {
+      let content : MarkdownContent = match result {
+        Ok(text) => Loaded(MarkdownDocument::from_source(text))
+        Err(error) => Failed(error)
       }
-      ({ ..model, dialog: Markdown(context), }, context.scroll_to_fragment())
+      let state = { ..state, content, }
+      (state, context.scroll_to_anchor(state))
     }
     ViewChanged(view) => {
-      let context = { ..context, view, }
-      ({ ..model, dialog: Markdown(context), }, context.scroll_to_fragment())
+      let state = { ..state, view, }
+      (state, context.scroll_to_anchor(state))
     }
-    DraftChanged(id, text) => {
-      guard id == context.id &&
-        context.content is Loaded(Ok(document)) &&
-        !document.saving else {
-        return (model, @rabbita.none)
+    DraftChanged(text) => {
+      guard state.content is Loaded(document) && !(document.edit is Saving(_)) else {
+        return (state, @rabbita.none)
       }
-      let draft = if text == markdown_editor_text(document.original) {
-        None
+      let edit = if text == document.normalized {
+        Clean
       } else {
-        Some(text)
+        Draft(text, None)
       }
-      let context = {
-        ..context,
-        content: Loaded(Ok({ ..document, draft, save_error: None, })),
-        link_request: context.link_request + 1,
-      }
-      ({ ..model, dialog: Markdown(context), }, @rabbita.none)
+      (
+        {
+          ..state,
+          content: Loaded({ ..document, edit, }),
+          link_request: state.link_request + 1,
+        },
+        @rabbita.none,
+      )
     }
-    Save(id) => {
-      guard id == context.id &&
-        context.content is Loaded(Ok(document)) &&
-        !document.saving &&
-        document.draft is Some(draft) else {
-        return (model, @rabbita.none)
+    Save => {
+      guard state.content is Loaded(document) &&
+        document.edit is Draft(draft, _) else {
+        return (state, @rabbita.none)
       }
       let source = if document.original.contains("\r\n") {
         draft.replace_all(old="\n", new="\r\n")
@@ -137,27 +147,21 @@ fn Model::update_markdown(
         original: document.original,
         source,
       }
-      let context = {
-        ..context,
-        content: Loaded(Ok({ ..document, saving: true, save_error: None, })),
-      }
       (
-        { ..model, dialog: Markdown(context), },
+        { ..state, content: Loaded({ ..document, edit: Saving(draft), }), },
         request_api("/api/markdown/save", body=ToJson::to_json(request), result => {
-          emit(MarkdownEvent(Saved(id, source, result)))
+          send(Saved(source, result))
         }),
       )
     }
-    Saved(id, source, result) => {
-      guard id == context.id &&
-        context.content is Loaded(Ok(document)) &&
-        document.saving else {
-        return (model, @rabbita.none)
+    Saved(source, result) => {
+      guard state.content is Loaded(document) && document.edit is Saving(draft) else {
+        return (state, @rabbita.none)
       }
-      let (document, command) = match result {
+      match result {
         Ok(_) =>
           (
-            MarkdownDocument::from_source(source),
+            { ..state, content: Loaded(MarkdownDocument::from_source(source)), },
             emit(Toast("Markdown saved", None, @rui.ToastDefault)),
           )
         Err(error) => {
@@ -165,76 +169,47 @@ fn Model::update_markdown(
             Rejected(_) => error.message()
             Unconfirmed(_) => "Save could not be confirmed: " + error.message()
           }
-          (
-            { ..document, saving: false, save_error: Some(message), },
-            @rabbita.none,
-          )
+          let edit = Draft(draft, Some(message))
+          ({ ..state, content: Loaded({ ..document, edit, }), }, @rabbita.none)
         }
       }
-      let context = { ..context, content: Loaded(Ok(document)), }
-      ({ ..model, dialog: Markdown(context), }, command)
     }
-    LinkClicked(id, link) => {
-      guard id == context.id else { return (model, @rabbita.none) }
-      let request = context.link_request + 1
-      let context = { ..context, link_request: request, }
+    LinkClicked(link) => {
+      let request = state.link_request + 1
+      let state = { ..state, link_request: request, }
       if link.path == context.path && link.fragment is Some(_) {
-        let context = { ..context, fragment: link.fragment, }
-        return (
-          { ..model, dialog: Markdown(context), },
-          context.scroll_to_fragment(),
-        )
+        let state = { ..state, anchor_id: markdown_anchor_id(link.fragment), }
+        return (state, context.scroll_to_anchor(state))
       }
-      guard !(context.content is Loaded(Ok({ draft: Some(_), .. }))) else {
-        return (
-          model,
-          emit(
-            Toast(
-              "Save or discard your changes before opening another file",
-              None,
-              @rui.ToastDefault,
-            ),
-          ),
-        )
+      guard state.content is Loaded({ edit: Clean, .. }) else {
+        let message = "Save or discard your changes before opening another file"
+        return (state, emit(Toast(message, None, @rui.ToastDefault)))
       }
       (
-        { ..model, dialog: Markdown(context), },
+        state,
         request_api(
           "/api/entry",
           body=ToJson::to_json(@tuzi.DirectoryRequest::{ path: link.path, }),
-          result => emit(MarkdownEvent(LinkLoaded(id, request, link, result))),
+          result => send(LinkLoaded(request, link, result)),
         ),
       )
     }
-    LinkLoaded(id, request, link, result) => {
-      guard id == context.id && request == context.link_request else {
-        return (model, @rabbita.none)
-      }
-      match result {
+    LinkLoaded(request, link, result) => {
+      guard request == state.link_request else { return (state, @rabbita.none) }
+      let message : Msg = match result {
         Err(error) =>
-          (
-            model,
-            emit(
-              Toast(
-                "Cannot open link",
-                Some(error.message()),
-                @rui.ToastDestructive,
-              ),
-            ),
+          Toast(
+            "Cannot open link",
+            Some(error.message()),
+            @rui.ToastDestructive,
           )
-        Ok(entry) => {
-          let (model, command) = model.open_default(
+        Ok(entry) =>
+          FollowLink(
             { pane: context.pane, path: link.path, entry, },
-            emit,
+            link.fragment,
           )
-          let model = if model.dialog is Markdown(next) && next.id != id {
-            { ..model, dialog: Markdown({ ..next, fragment: link.fragment, }), }
-          } else {
-            model
-          }
-          (model, command)
-        }
       }
+      (state, emit(message))
     }
   }
 }

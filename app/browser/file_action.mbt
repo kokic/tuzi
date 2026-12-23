@@ -78,7 +78,7 @@ fn Model::execute_file_action(
     DeleteOpen => (model.open_delete_dialog(context), @rabbita.none)
     InfoOpen =>
       context.cursor.map_or((model, @rabbita.none), target => {
-        model.open_info_dialog(target, emit)
+        (model.open_dialog(Info(target.path, target.entry)), @rabbita.none)
       })
     TransferSelection(kind) =>
       model.transfer_selection_to_other_pane(kind, context, emit)

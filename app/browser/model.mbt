@@ -20,10 +20,8 @@ priv struct Model {
   filters : (String, String)
   editing : Bool
   dialog : Dialog
-  dialog_revision : Int32
-  dialog_error : String
+  dialog_id : Int32
   jobs : TaskState
-  next_info_id : Int32
 }
 
 ///|
@@ -34,7 +32,8 @@ priv enum Msg {
   PaneEvent(PaneMsg)
   SyncPanePath
   BookmarkEvent(BookmarkMsg)
-  GotoEvent(GotoMsg)
+  GotoOpen(PaneSide, Path)
+  GotoLoaded(PaneSide, Path, Array[Entry])
   Key(@dom.KeyboardEvent)
   SortCycle(PaneSide)
   SortChanged(PaneSide, SortMode)
@@ -44,24 +43,16 @@ priv enum Msg {
   OpenWith(OpenTarget, String)
   EntryAction(PaneSide, Int32, String, FileAction)
   BreadcrumbAction(OpenTarget, FileAction)
-  MarkdownEvent(MarkdownMsg)
-  TextPreviewLoaded(Int32, Result[String, String])
-  SessionPreviewLoaded(Int32, Result[@session.Document, String])
-  FontPreviewLoaded(Int32, Result[Unit, String])
-  FontPreviewInput(String)
-  GitEvent(GitMsg)
+  FromDialog(Int32, Msg)
+  FollowLink(OpenTarget, String?)
+  ShowInfo(Path, Entry)
+  SubmitFiles(Array[FileOperation], Emit[String]?)
+  SubmitGit(Path, GitOperation, Emit[Result[Unit, String]])
   TaskEvent(TaskMsg)
-  LinkTargetLoaded(Int32, Result[Path, RequestFailure])
-  LinkPathInput(String)
-  LinkTargetInput(String)
-  ZipLevelChanged(String)
   ActivityOpen
-  NewEntrySubmit(NewEntryKind)
   FilterFocus(PaneSide, Bool)
   FilterChanged(PaneSide, String)
-  DialogInput(String)
   DialogCancel
-  DialogSubmit
   Toast(String, String?, @rui.ToastVariant)
 }
 
@@ -81,10 +72,8 @@ fn Model::initialize() -> Model {
     filters: ("", ""),
     editing: false,
     dialog: Nil,
-    dialog_revision: 0,
-    dialog_error: "",
+    dialog_id: 0,
     jobs: TaskState::initialize(),
-    next_info_id: 0,
   }
 }
 

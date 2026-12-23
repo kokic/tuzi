@@ -5,5 +5,5 @@ pub const CONTENT_FONT_STYLE : String = "font-family: var(--tuzi-font-content)"
 ///|
 /// Font previews intentionally use the loaded font rather than a theme family.
 pub fn preview_font_style(family : String) -> String {
-  "font-family: '\{family}', '\{family}-notdef'"
+  "font-family: '\{family}', 'tuzi-notdef'"
 }
