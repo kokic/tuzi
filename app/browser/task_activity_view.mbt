@@ -4,7 +4,7 @@ fn activity_dialog(jobs : Val[TaskState], emit : Emit[Msg]) -> Val[Html] {
     .map(jobs => {
       @vector.Vector::from_array(
         jobs.items.map(task => {
-          let reference : TaskRef = { session: jobs.session, id: task.id }
+          let reference : TaskRef = { session: jobs.session, id: task.id, }
           ("\{reference.session}-\{reference.id}", (reference, task))
         }),
       )
@@ -31,7 +31,11 @@ fn activity_dialog(jobs : Val[TaskState], emit : Emit[Msg]) -> Val[Html] {
 }
 
 ///|
-fn activity_item_view(task : Task, reference : TaskRef, emit : Emit[Msg]) -> Html {
+fn activity_item_view(
+  task : Task,
+  reference : TaskRef,
+  emit : Emit[Msg],
+) -> Html {
   @rui.item(
     variant=ItemDefault,
     attrs=@html.Attrs::build().role("listitem"),
