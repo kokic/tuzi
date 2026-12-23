@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Alegreya:ital,wght@0,400..900;1,400..900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;1,100;1,200;1,300;1,400;1,500;1,600;1,700&display=swap');
 
 html {
   font-size: 125%;
@@ -16,7 +16,7 @@ body {
 }
 
 #tuzi {
-  --tuzi-font-ui: Alegreya, ui-serif, serif;
+  --tuzi-font-ui: IBM Plex Mono, ui-serif, serif;
   --tuzi-font-content: var(--tuzi-font-ui);
   --tuzi-font-metadata: var(--tuzi-font-ui);
   --tuzi-font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;

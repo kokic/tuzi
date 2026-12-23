@@ -45,14 +45,42 @@ let font_preview_subscription_loader : @sub.SubLoader = @sub.SubLoader((
     return None
   }
   let handler = Ref(callback)
-  let cleanup = load_preview_font(
-    family,
-    url,
-    () => scheduler.add((handler.val)(Ok(()))),
-    error => scheduler.add((handler.val)(Err(error))),
+  let active = Ref(true)
+  let registered : Array[@js.Value] = []
+  let fonts : @js.Value = @dom.Document::from(@dom.document()).get_with_string(
+    "fonts",
+  )
+  scheduler.add(
+    @rabbita.effect(() => {
+      guard active.val else { return }
+      try {
+        let faces = @async.all([
+          () => load_font_face(family, url),
+          () => load_font_face("\{family}-notdef", "/fonts/AND-Regular.woff2"),
+        ])
+        guard active.val else { return }
+        for face in faces {
+          let _ : @js.Value = @js.Error_::wrap(() => {
+            fonts.apply_with_string("add", [face])
+          })
+          registered.push(face)
+        }
+        scheduler.add((handler.val)(Ok(())))
+      } catch {
+        error =>
+          if active.val {
+            scheduler.add((handler.val)(Err(error.to_string())))
+          }
+      }
+    }),
   )
   Some({
-    unload: _ => cleanup(),
+    unload: _ => {
+      active.val = false
+      for face in registered {
+        let _ : Bool = fonts.apply_with_string("delete", [face])
+      }
+    },
     update_tagger: payload => {
       guard payload is FontPreviewSubscription::Load(_, _, callback) else {
         return
@@ -83,71 +111,16 @@ fn Model::font_preview_subscription(
 }
 
 ///|
-fn load_preview_font(
-  family : String,
-  url : String,
-  on_loaded : () -> Unit,
-  on_error : (String) -> Unit,
-) -> () -> Unit {
-  let active = Ref(true)
-  let faces : Array[@js.Value] = []
-  let promise : @js.Value = @js.globalThis.get_with_string("Promise")
-  let ready : @js.Value = promise.apply_with_string(
-    "resolve",
+async fn load_font_face(family : String, url : String) -> @js.Value {
+  let source = "url(\{ToJson::to_json(url).stringify()})"
+  let face : @js.Value = @js.Error_::wrap(() => {
+    @js.globalThis.new_with_string("FontFace", [family, source])
+  })
+  let loading : @js.Promise[@js.Value] = face.apply_with_string(
+    "load",
     ([] : FixedArray[@js.Value]),
   )
-  let loading : @js.Value = ready.apply_with_string("then", [
-    (_ : @js.Value) => {
-      guard active.val else { return @js.Value::cast_from(()) }
-      let sources = [
-        (family, url),
-        ("\{family}-notdef", "/fonts/AND-Regular.woff2"),
-      ]
-      let pending : Array[@js.Value] = sources.map(source => {
-        let (family, url) = source
-        let json : @js.Value = @js.globalThis.get_with_string("JSON")
-        let source : String = json.apply_with_string("stringify", [url])
-        let face : @js.Value = @js.globalThis.new_with_string("FontFace", [
-          family,
-          "url(\{source})",
-        ])
-        faces.push(face)
-        face.apply_with_string("load", ([] : FixedArray[@js.Value]))
-      })
-      promise.apply_with_string("all", [pending])
-    },
-  ])
-  let loaded : @js.Value = loading.apply_with_string("then", [
-    (_ : @js.Value) => {
-      guard active.val else { return }
-      let fonts : @js.Value = @dom.Document::from(@dom.document()).get_with_string(
-        "fonts",
-      )
-      faces.each(face => {
-        let _ : @js.Value = fonts.apply_with_string("add", [face])
-      })
-      on_loaded()
-    },
-  ])
-  let _ : @js.Value = loaded.apply_with_string("catch", [
-    (error : @js.Value) => {
-      if active.val {
-        let message : String = @js.globalThis.apply_with_string("String", [
-          error,
-        ])
-        on_error(message)
-      }
-    },
-  ])
-  () => {
-    active.val = false
-    faces.each(face => {
-      let fonts : @js.Value = @dom.Document::from(@dom.document()).get_with_string(
-        "fonts",
-      )
-      let _ : Bool = fonts.apply_with_string("delete", [face])
-    })
-  }
+  loading.wait()
 }
 
 ///|
