@@ -57,14 +57,16 @@ fn filter_dialog(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
               event.prevent_default()
               @rabbita.none
             })
-            .on_click(_ => emit(LocateEntry(group.side, entry.name))),
-          Map([(
-            entry.name,
-            entry.name_view(
-              @presentation.entry_color(entry, appearance),
-              highlight?=item.highlight,
+            .on_click(_ => emit(EntryEvent(group.entry_ref(entry), Locate))),
+          Map([
+            (
+              entry.name,
+              entry.name_view(
+                @presentation.entry_color(entry, appearance),
+                highlight?=item.highlight,
+              ),
             ),
-          )]),
+          ]),
         )
       })
       offset += options.length()
@@ -91,7 +93,7 @@ fn filter_dialog(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
           !event.ctrl_key() &&
           !event.meta_key() &&
           !event.alt_key() &&
-          current is Some(target) else {
+          current is Some((group, entry)) else {
           return @rabbita.none
         }
         match event.key() {
@@ -108,7 +110,7 @@ fn filter_dialog(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
             if event.repeat() {
               @rabbita.none
             } else {
-              emit(LocateEntry(target.pane, target.entry.name))
+              emit(EntryEvent(group.entry_ref(entry), Locate))
             }
           }
           _ => @rabbita.none
@@ -141,11 +143,12 @@ fn filter_dialog(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
       div(
         class="filter-footer",
         match current {
-          Some(target) => {
-            let path = if target.entry.is_dir() {
-              "\{target.path}/"
+          Some((group, entry)) => {
+            let target = group.path.join(Path("./\{entry.name}"))
+            let path = if entry.is_dir() {
+              "\{target}/"
             } else {
-              target.path.to_string()
+              target.to_string()
             }
             [
               span(

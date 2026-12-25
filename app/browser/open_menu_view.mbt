@@ -3,7 +3,7 @@ fn open_with_items(
   scope : @rui.ContextMenuScope,
   target : OpenTarget,
   registry : @tuzi.OpenRegistry,
-  emit : Emit[Msg],
+  emit : Emit[MenuAction],
 ) -> Array[Html] {
   guard target.entry.kind is Ok(kind) else { return [] }
   let association = registry.for_entry(target.entry.name, is_dir=kind.is_dir())
@@ -14,7 +14,7 @@ fn open_with_items(
     items.push(
       @rui.context_menu_item(
         scope,
-        on_select=emit(OpenWith(target, id)),
+        on_select=emit(OpenWith(id)),
         span(class="tuzi-status-text", title=opener.label, opener.label),
       ),
     )

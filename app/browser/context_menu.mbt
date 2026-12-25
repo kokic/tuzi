@@ -1,8 +1,7 @@
 ///|
 fn Model::open_cursor_context_menu(model : Model) -> Cmd {
-  let pane = model.pane_at(model.active)
-  guard pane.cursor_index() is Some(row) else { return @rabbita.none }
-  let id = "pane-\{model.active.index()}-view-\{pane.id}-row-\{row}-open-trigger"
+  guard model.cursor_ref() is Some(key) else { return @rabbita.none }
+  let id = key.menu_id() + "-trigger"
   @cmd.custom_cmd(kind=AfterRender, _ => {
     guard @dom.document().get_element_by_id(id).to_option() is Some(trigger) else {
       return
@@ -30,12 +29,17 @@ extern "js" fn dispatch_entry_context_menu(trigger : @dom.Element) -> Unit =
   #| }
 
 ///|
+priv enum MenuAction {
+  OpenWith(String)
+  File(FileAction)
+}
+
+///|
 fn entry_menu_content(
   scope : @rui.ContextMenuScope,
   target : OpenTarget,
   openers : @tuzi.OpenRegistry?,
-  emit : Emit[Msg],
-  action_emit : Emit[FileAction],
+  emit : Emit[MenuAction],
   transfer_disabled~ : Bool,
 ) -> Html {
   let open_items = openers.map_or([], registry => {
@@ -82,7 +86,7 @@ fn entry_menu_content(
               | RenameOpen
               | ZipOpen)
             ),
-          on_select=action_emit(message),
+          on_select=emit(File(message)),
           [
             span(label),
             ..shortcut.map_or([], key => [@rui.context_menu_shortcut(kbd(key))]),
@@ -94,7 +98,7 @@ fn entry_menu_content(
         scope,
         destructive=true,
         disabled=root,
-        on_select=action_emit(DeleteOpen),
+        on_select=emit(File(DeleteOpen)),
         [span("Delete"), @rui.context_menu_shortcut(kbd("d"))],
       ),
     ],

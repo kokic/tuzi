@@ -6,18 +6,6 @@ priv struct OpenTarget {
 }
 
 ///|
-fn Model::cursor_open_target(model : Model) -> OpenTarget? {
-  let pane = model.pane_at(model.active)
-  pane.entries
-  .get(pane.cursor_index().unwrap_or(0))
-  .map(entry => {
-    pane: model.active,
-    path: pane.path.join(Path("./\{entry.name}")),
-    entry,
-  })
-}
-
-///|
 fn OpenTarget::unavailable_reason(
   self : OpenTarget,
   action : @tuzi.OpenAction,

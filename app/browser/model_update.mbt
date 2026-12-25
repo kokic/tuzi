@@ -57,21 +57,17 @@ fn Model::update_message(
     SortChanged(idx, sort) => (model.with_sort_order(idx, sort), @rabbita.none)
     ThemeToggle => model.toggle_theme()
     FilterOpen => (model.open_dialog(Filter), @rabbita.none)
-    LocateEntry(side, name) => {
-      let pane = model.pane_at(side)
-      guard pane.entries.any(entry => entry.name == name) else {
-        return (model, @rabbita.none)
-      }
-      let updated = {
-        ..model.close_dialog(),
-        active: side,
-        panes: set_pane(model.panes, side, { ..pane, cursor: Some(name), }),
-      }
-      (updated, updated.scroll_to_cursor())
-    }
+    EntryEvent(key, event) => model.update_entry(key, event, emit)
     FileActionEvent(action) =>
       model.execute_file_action(action, model.file_action_context(), emit)
-    BreadcrumbAction(target, action) => {
+    BreadcrumbAction(view_id, target, menu) => {
+      guard model.pane_at(target.pane).id == view_id else {
+        return (model, @rabbita.none)
+      }
+      let action = match menu {
+        OpenWith(id) => return model.execute_opener(target, id, emit)
+        File(action) => action
+      }
       let model = { ..model, active: target.pane, }
       model.execute_file_action(
         action,
@@ -84,9 +80,6 @@ fn Model::update_message(
         emit,
       )
     }
-    OpenWith(target, id) => model.execute_opener(target, id, emit)
-    EntryAction(idx, view_id, name, action) =>
-      model.execute_entry_action(idx, view_id, name, action, emit)
     FromDialog(id, message) => {
       guard model.dialog != Nil && model.dialog_id == id else {
         return (model, @rabbita.none)

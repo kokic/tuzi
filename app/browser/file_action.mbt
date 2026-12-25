@@ -41,32 +41,6 @@ fn Model::file_action_context(model : Model) -> FileActionContext {
 }
 
 ///|
-fn Model::execute_entry_action(
-  model : Model,
-  idx : PaneSide,
-  view_id : Int32,
-  name : String,
-  action : FileAction,
-  emit : Emit[Msg],
-) -> (Model, Cmd) {
-  let pane = model.pane_at(idx)
-  guard pane.id == view_id && pane.entries.any(entry => entry.name == name) else {
-    return (model, @rabbita.none)
-  }
-  let pane = {
-    ..pane,
-    cursor: Some(name),
-    selected: if pane.selected.contains(name) {
-      pane.selected
-    } else {
-      Set([])
-    },
-  }
-  let model = { ..model, active: idx, panes: set_pane(model.panes, idx, pane), }
-  model.execute_file_action(action, model.file_action_context(), emit)
-}
-
-///|
 fn Model::execute_file_action(
   model : Model,
   action : FileAction,

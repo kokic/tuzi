@@ -50,13 +50,7 @@ fn breadcrumbs_view(
             span(class="tuzi-status-text", part),
           )
           breadcrumb_context_menu(
-            "pane-\{idx.index()}-view-\{view_id}-path-\{index}",
-            target,
-            idx,
-            button,
-            other_path,
-            openers,
-            emit,
+            view_id, index, target, idx, button, other_path, openers, emit,
           )
         },
         by=segment => segment.2.to_string(),
@@ -99,7 +93,8 @@ priv enum BreadcrumbMenuMsg {
 
 ///|
 fn breadcrumb_context_menu(
-  id : String,
+  view_id : Int32,
+  index : Int32,
   path : Path,
   idx : PaneSide,
   trigger : Html,
@@ -107,6 +102,7 @@ fn breadcrumb_context_menu(
   openers : @tuzi.OpenRegistry?,
   emit : Emit[Msg],
 ) -> Val[Html] {
+  let id = "pane-\{idx.index()}-view-\{view_id}-path-\{index}"
   let request = (send : Emit[BreadcrumbMenuMsg]) => {
     request_api(
       "/api/entry",
@@ -145,8 +141,7 @@ fn breadcrumb_context_menu(
                 scope,
                 target,
                 openers,
-                emit,
-                emit.map(action => BreadcrumbAction(target, action)),
+                emit.map(action => BreadcrumbAction(view_id, target, action)),
                 transfer_disabled~,
               )
             }

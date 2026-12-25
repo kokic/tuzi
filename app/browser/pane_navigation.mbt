@@ -1,24 +1,7 @@
 ///|
 fn Model::open_cursor_entry(model : Model, emit : Emit[Msg]) -> (Model, Cmd) {
-  guard model.cursor_open_target() is Some(target) else {
-    return (model, @rabbita.none)
-  }
-  model.open_default(target, emit)
-}
-
-///|
-fn Model::open_entry_at_row(
-  model : Model,
-  idx : PaneSide,
-  row : Int32,
-  emit : Emit[Msg],
-) -> (Model, Cmd) {
-  let pane = model.pane_at(idx)
-  guard pane.entries.get(row) is Some(entry) else {
-    return (model, @rabbita.none)
-  }
-  let path = pane.path.join(Path("./\{entry.name}"))
-  model.open_default({ pane: idx, path, entry, }, emit)
+  guard model.cursor_ref() is Some(key) else { return (model, @rabbita.none) }
+  model.update_entry(key, Open, emit)
 }
 
 ///|
@@ -87,20 +70,6 @@ fn Model::update_panes(
       (model.receive_directory_counts(targets, result), @rabbita.none)
     GotoPath(idx, path) => model.navigate_to_directory(idx, path)
     Activate(idx) => ({ ..model, active: idx, }, @rabbita.none)
-    Click(idx, row) => {
-      let pane = model.pane_at(idx)
-      (
-        {
-          ..model,
-          panes: set_pane(model.panes, idx, {
-            ..pane,
-            cursor: pane.entries.get(row).map(entry => entry.name),
-          }),
-        },
-        @rabbita.none,
-      )
-    }
-    DblClick(idx, row) => model.open_entry_at_row(idx, row, emit)
   }
 }
 
@@ -123,10 +92,8 @@ fn Model::apply_goto(
 
 ///|
 fn Model::scroll_to_cursor(model : Model) -> Cmd {
-  let pane = model.pane_at(model.active)
-  guard pane.cursor is Some(_) else { return @rabbita.none }
-  let row = pane.cursor_index().unwrap_or(0)
-  let id = "pane-\{model.active.index()}-view-\{pane.id}-row-\{row}"
+  guard model.cursor_ref() is Some(key) else { return @rabbita.none }
+  let id = key.dom_id()
   @cmd.custom_cmd(kind=AfterRender, _ => {
     guard @dom.document().get_element_by_id(id).to_option() is Some(node) else {
       return

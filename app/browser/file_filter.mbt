@@ -25,6 +25,7 @@ priv struct FilterMatch {
 #derive(Eq)
 priv struct FilterGroup {
   side : PaneSide
+  view_id : Int32
   path : Path
   matches : Array[FilterMatch]
 }
@@ -54,7 +55,7 @@ fn Model::filter_groups(model : Model, query : String) -> FilterResults {
         })
       }
     })
-    { side, path: pane.path, matches, }
+    { side, view_id: pane.id, path: pane.path, matches, }
   }
   if model.pane_at(Left).path == model.pane_at(Right).path {
     Shared(group(model.active))
@@ -77,15 +78,19 @@ fn FilterResults::visible(
 }
 
 ///|
-fn filter_target(groups : Array[FilterGroup], cursor : Int32) -> OpenTarget? {
+fn FilterGroup::entry_ref(group : FilterGroup, entry : Entry) -> EntryRef {
+  { pane: group.side, view_id: group.view_id, name: entry.name, }
+}
+
+///|
+fn filter_target(
+  groups : Array[FilterGroup],
+  cursor : Int32,
+) -> (FilterGroup, Entry)? {
   let mut index = cursor
   for group in groups {
     if group.matches.get(index) is Some(item) {
-      return Some({
-        pane: group.side,
-        path: group.path.join(Path("./\{item.entry.name}")),
-        entry: item.entry,
-      })
+      return Some((group, item.entry))
     }
     index -= group.matches.length()
   }

@@ -1,7 +1,6 @@
 ///|
 #derive(Eq)
 priv struct EntryRow {
-  view_id : Int32
   directory : Path
   row : Int32
   entry : Entry
@@ -15,6 +14,7 @@ fn pane_rows(
   pane : Val[Pane],
   other_path : Val[Path],
   idx : PaneSide,
+  view_id : Int32,
   emit : Emit[Msg],
   appearance : EntryAppearance,
   openers : @tuzi.OpenRegistry?,
@@ -24,7 +24,6 @@ fn pane_rows(
       let entries = pane.entries
       @vector.Vector::from_array(
         entries.mapi((row, entry) => EntryRow::{
-          view_id: pane.id,
           directory: pane.path,
           row,
           entry,
@@ -36,12 +35,13 @@ fn pane_rows(
     })
     .assoc_by(
       (name, row) => {
+        let key : EntryRef = { pane: idx, view_id, name, }
+        let id = key.dom_id()
         let menu = row.switch_by(
-          row => entry_context_menu(row, idx, emit, appearance, openers),
+          row => entry_context_menu(row, key, emit, appearance, openers),
           by=row => {
             ToJson::to_json(
               (
-                row.view_id,
                 row.directory,
                 row.row,
                 row.entry,
@@ -58,14 +58,7 @@ fn pane_rows(
             (false, true) => "entry-row is-selected"
             (false, false) => "entry-row"
           }
-          (
-            name,
-            li(
-              id="pane-\{idx.index()}-view-\{row.view_id}-row-\{row.row}",
-              class=row_class,
-              menu,
-            ),
-          )
+          (name, li(id~, class=row_class, menu))
         })
       },
       by=row => row.entry.name,
@@ -79,23 +72,20 @@ fn pane_rows(
 ///|
 fn entry_context_menu(
   item : EntryRow,
-  idx : PaneSide,
+  key : EntryRef,
   emit : Emit[Msg],
   appearance : EntryAppearance,
   openers : @tuzi.OpenRegistry?,
 ) -> Val[Html] {
   let { entry, row, selected, .. } = item
   let entry_color = @presentation.entry_color(entry, appearance)
-  let row_attrs = @html.Attrs::build().on_click(_event => {
-    emit(PaneEvent(Click(idx, row)))
-  })
+  let send = emit.map(event => EntryEvent(key, event))
+  let row_attrs = @html.Attrs::build().on_click(_ => send(Click))
   let children = [
     span(class="entry-meta entry-index", "\{row + 1}"),
     div(
       class="entry-open-area",
-      attrs=@html.Attrs::build().on_dblclick(_ev => {
-        emit(PaneEvent(DblClick(idx, row)))
-      }),
+      attrs=@html.Attrs::build().on_dblclick(_ => send(Open)),
       [
         div(
           class="entry-name-cell",
@@ -119,8 +109,7 @@ fn entry_context_menu(
       ],
     ),
   ]
-  let id = "pane-\{idx.index()}-view-\{item.view_id}-row-\{row}"
-  @rui.context_menu(id=id + "-open", scope => {
+  @rui.context_menu(id=key.menu_id(), scope => {
     fragment([
       @rui.context_menu_trigger(
         scope,
@@ -132,13 +121,12 @@ fn entry_context_menu(
       entry_menu_content(
         scope,
         {
-          pane: idx,
+          pane: key.pane,
           path: item.directory.join(Path("./\{entry.name}")),
           entry,
         },
         openers,
-        emit,
-        emit.map(action => EntryAction(idx, item.view_id, entry.name, action)),
+        send.map(action => Menu(action)),
         transfer_disabled=item.transfer_disabled,
       ),
     ])

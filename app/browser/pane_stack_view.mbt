@@ -24,7 +24,9 @@ fn pane_stack_view(
     .map(stack => @vector.Vector::from_array([..stack.parents, stack.current]))
     .assoc_by(
       (id, pane) => {
-        let rows = pane_rows(pane, other_path, idx, emit, appearance, openers)
+        let rows = pane_rows(
+          pane, other_path, idx, id, emit, appearance, openers,
+        )
         let history_menu = pane_menu_switch(history, id, (path, paths) => {
           pane_history_menu_view(
             "pane-\{idx.index()}-view-\{id}-history",

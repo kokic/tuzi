@@ -38,9 +38,8 @@ priv enum Msg {
   ThemeToggle
   HelpOpen
   FileActionEvent(FileAction)
-  OpenWith(OpenTarget, String)
-  EntryAction(PaneSide, Int32, String, FileAction)
-  BreadcrumbAction(OpenTarget, FileAction)
+  EntryEvent(EntryRef, EntryEvent)
+  BreadcrumbAction(Int32, OpenTarget, MenuAction)
   FromDialog(Int32, Msg)
   FollowLink(OpenTarget, String?)
   ShowInfo(Path, Entry)
@@ -48,7 +47,6 @@ priv enum Msg {
   TaskEvent(TaskMsg)
   ActivityOpen
   FilterOpen
-  LocateEntry(PaneSide, String)
   DialogCancel
   Toast(String, String?, @rui.ToastVariant)
 }
