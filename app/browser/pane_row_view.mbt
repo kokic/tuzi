@@ -21,7 +21,7 @@ fn pane_rows(
 ) -> Val[Html] {
   let rows = pane
     .map2(other_path, (pane, other_path) => {
-      let entries = pane.visible_entries
+      let entries = pane.entries
       @vector.Vector::from_array(
         entries.mapi((row, entry) => EntryRow::{
           view_id: pane.id,

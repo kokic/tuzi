@@ -50,8 +50,7 @@ fn Model::execute_entry_action(
   emit : Emit[Msg],
 ) -> (Model, Cmd) {
   let pane = model.pane_at(idx)
-  guard pane.id == view_id &&
-    pane.visible_entries.any(entry => entry.name == name) else {
+  guard pane.id == view_id && pane.entries.any(entry => entry.name == name) else {
     return (model, @rabbita.none)
   }
   let pane = {

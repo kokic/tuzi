@@ -7,20 +7,6 @@ fn Model::handle_keyboard_event(
   let key = kb.key()
   match () {
     _ if model.dialog != Nil => (model, @rabbita.none)
-    _ if model.editing =>
-      match key {
-        "Escape" =>
-          (
-            { ..model, editing: false, },
-            blur_filter_input(model.active, model.pane_at(model.active).id),
-          )
-        "Tab" =>
-          (
-            model.switch_active_pane(),
-            blur_filter_input(model.active, model.pane_at(model.active).id),
-          )
-        _ => (model, @rabbita.none)
-      }
     _ if kb.ctrl_key() || kb.meta_key() || kb.alt_key() =>
       (model, @rabbita.none)
     _ =>
@@ -59,11 +45,7 @@ fn Model::handle_keyboard_event(
         "m" => (model, emit(FileActionEvent(TransferSelection(Move))))
         "y" => (model, emit(FileActionEvent(CopyPaths)))
         "s" => (model, emit(SortCycle(model.active)))
-        "f" =>
-          (
-            model,
-            focus_filter_input(model.active, model.pane_at(model.active).id),
-          )
+        "f" if !kb.repeat() && !kb.is_composing() => (model, emit(FilterOpen))
         "/" if !kb.repeat() && !kb.is_composing() =>
           (model, @dialog.show(CommandDialogId))
         "?" => (model, emit(HelpOpen))

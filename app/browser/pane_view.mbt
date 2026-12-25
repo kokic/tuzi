@@ -29,7 +29,6 @@ fn Pane::pane_view(
   idx : PaneSide,
   emit : Emit[Msg],
   active : Bool,
-  filter : String?,
   rows : Html,
   breadcrumbs : Html,
   sort_select : Html,
@@ -45,19 +44,19 @@ fn Pane::pane_view(
         breadcrumbs,
       ),
       "sort": div(class="phead phead-controls", [
-        history_menu,
-        bookmark_menu,
-        pane_filter_view(idx, pane.id, filter.unwrap_or(""), emit),
-        @rui.button(
-          variant=Ghost,
-          size=Xs,
-          style=["flex: none"],
-          title="Go to directory",
-          attrs=@html.Attrs::build().aria_label("Go to directory"),
-          on_click=emit(GotoOpen(idx, pane.path)),
-          pane_action_label("Goto", goto_icon()),
-        ),
-        sort_select,
+        div(class="tuzi-pane-actions", [history_menu, bookmark_menu]),
+        div(class="tuzi-pane-actions", [
+          @rui.button(
+            variant=Ghost,
+            size=Xs,
+            style=["flex: none"],
+            title="Go to directory",
+            attrs=@html.Attrs::build().aria_label("Go to directory"),
+            on_click=emit(GotoOpen(idx, pane.path)),
+            pane_action_label("Goto", ui_icon(SvgGoto)),
+          ),
+          sort_select,
+        ]),
       ]),
       "content": div(
         class="tuzi-pane-content",
@@ -78,18 +77,10 @@ fn Pane::pane_view(
                 fill=pane.entries.is_empty(),
               )
             Ready =>
-              if pane.visible_entries.is_empty() {
+              if pane.entries.is_empty() {
                 pane_status_scroll_view(
                   @rui.empty(
-                    @rui.empty_header(
-                      @rui.empty_title(
-                        if pane.entries.is_empty() {
-                          "Empty directory"
-                        } else {
-                          "No matching results"
-                        },
-                      ),
-                    ),
+                    @rui.empty_header(@rui.empty_title("Empty directory")),
                   ),
                   fill=true,
                 )
@@ -97,7 +88,7 @@ fn Pane::pane_view(
                 @html.nothing
               }
           },
-          "entries": if pane.visible_entries.is_empty() {
+          "entries": if pane.entries.is_empty() {
             @html.nothing
           } else {
             rows

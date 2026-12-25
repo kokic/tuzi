@@ -129,14 +129,7 @@ fn drive_menu_view(
                     @rabbita.none
                   }
                 }),
-              [
-                span(
-                  class="tuzi-status-text",
-                  title=root.to_string(),
-                  "\{root}",
-                ),
-                span(style=["flex: none"], "▾"),
-              ],
+              span(class="tuzi-status-text", title=root.to_string(), "\{root}"),
             ),
             @rui.dropdown_menu_content(
               scope,

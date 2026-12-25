@@ -56,7 +56,19 @@ fn Model::update_message(
     SortCycle(idx) => (model.cycle_sort_order(idx), @rabbita.none)
     SortChanged(idx, sort) => (model.with_sort_order(idx, sort), @rabbita.none)
     ThemeToggle => model.toggle_theme()
-    FilterFocus(idx, focused) => model.update_filter_focus(idx, focused)
+    FilterOpen => (model.open_dialog(Filter), @rabbita.none)
+    LocateEntry(side, name) => {
+      let pane = model.pane_at(side)
+      guard pane.entries.any(entry => entry.name == name) else {
+        return (model, @rabbita.none)
+      }
+      let updated = {
+        ..model.close_dialog(),
+        active: side,
+        panes: set_pane(model.panes, side, { ..pane, cursor: Some(name), }),
+      }
+      (updated, updated.scroll_to_cursor())
+    }
     FileActionEvent(action) =>
       model.execute_file_action(action, model.file_action_context(), emit)
     BreadcrumbAction(target, action) => {
@@ -88,7 +100,6 @@ fn Model::update_message(
     TaskEvent(msg) => model.update_tasks(msg, emit)
     ActivityOpen => (model.open_dialog(Activity), @rabbita.none)
     HelpOpen => (model.open_dialog(Help), @rabbita.none)
-    FilterChanged(idx, text) => (model.with_filter(idx, text), @rabbita.none)
     DialogCancel => (model.close_dialog(), @rabbita.none)
     Toast(title, description, variant) =>
       (

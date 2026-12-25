@@ -45,10 +45,11 @@ fn show_dialog() -> Cmd {
 
 ///|
 // Replacing a page inside an open native dialog does not rerun autofocus.
-fn focus_dialog_page() -> Cmd {
+fn focus_dialog_page(force~ : Bool = false) -> Cmd {
   @cmd.custom_cmd(kind=AfterRender, _ => {
     guard native_dialog() is Some(dialog) && dialog.open() else { return }
-    if @dom.document().get_active_element() is Some(active) &&
+    if !force &&
+      @dom.document().get_active_element() is Some(active) &&
       dialog.contains(active.as_node()) {
       return
     }

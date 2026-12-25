@@ -3,6 +3,7 @@
 priv enum Dialog {
   Nil
   Help
+  Filter
   Activity
   Bookmarks(PaneSide)
   Goto(PaneSide, Path)

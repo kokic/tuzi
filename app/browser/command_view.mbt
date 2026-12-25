@@ -2,19 +2,26 @@
 const CommandDialogId : String = "tuzi-command-dialog"
 
 ///|
+#derive(Eq)
 priv enum CommandDialogMsg {
   ViewBookmarks
+  FilterFiles
   Closed
 }
 
 ///|
 fn global_command_view(emit : Emit[Msg]) -> Val[Html] {
-  let (_, send) = @rabbita.create_state(false, update=(pending, msg, _) => {
-    match msg {
-      CommandDialogMsg::ViewBookmarks => (true, @rabbita.none)
-      Closed =>
-        (false, if pending { emit(BookmarkEvent(Open)) } else { @rabbita.none })
+  let (_, send) = @rabbita.create_state(CommandDialogMsg::Closed, update=(
+    pending,
+    msg,
+    _,
+  ) => {
+    let action = match (msg, pending) {
+      (Closed, ViewBookmarks) => emit(BookmarkEvent(Open))
+      (Closed, FilterFiles) => emit(FilterOpen)
+      _ => @rabbita.none
     }
+    (msg, action)
   })
   @rui.command_dialog(
     id=CommandDialogId,
@@ -27,7 +34,11 @@ fn global_command_view(emit : Emit[Msg]) -> Val[Html] {
     }),
     scope => {
       @html.fragment([
-        @rui.command_input(scope~, placeholder="Type a command…"),
+        search_input(
+          Command(scope),
+          label="Search commands",
+          placeholder="Type a command…",
+        ),
         @rui.command_list(
           scope~,
           style=["max-height: min(28rem, calc(100dvh - 6rem))"],
@@ -49,6 +60,11 @@ fn global_command_view(emit : Emit[Msg]) -> Val[Html] {
             @rui.command_group(
               scope~,
               [
+                command_action_item(
+                  scope~,
+                  "View: Filter Files",
+                  send(FilterFiles),
+                ),
                 command_action_item(
                   scope~,
                   "View: Synchronize to Current Panel Path",

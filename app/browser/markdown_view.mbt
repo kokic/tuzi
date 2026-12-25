@@ -8,27 +8,10 @@ fn MarkdownView::label(self : MarkdownView) -> String {
 
 ///|
 fn MarkdownView::icon(self : MarkdownView) -> Html {
-  span(
-    style=["display: inline-flex", "flex-shrink: 0"],
-    attrs=@html.Attrs::build().aria_hidden("true"),
-    @svg.svg(
-      width=14,
-      height=14,
-      view_box="0 0 24 24",
-      style=[
-        "fill: none", "stroke: currentColor", "stroke-width: 1.8", "stroke-linecap: round",
-        "stroke-linejoin: round",
-      ],
-      match self {
-        Preview =>
-          [
-            @svg.path(d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"),
-            @svg.circle(cx=12, cy=12, r=3),
-          ]
-        Code => [@svg.path(d="m8 5-7 7 7 7m8-14 7 7-7 7m-3-17-2 20")]
-      },
-    ),
-  )
+  match self {
+    Preview => ui_icon(SvgPreview)
+    Code => ui_icon(SvgCode)
+  }
 }
 
 ///|

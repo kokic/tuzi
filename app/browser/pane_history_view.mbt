@@ -13,6 +13,6 @@ fn pane_history_menu_view(
     idx,
     emit,
     label="History",
-    icon=history_icon(),
+    icon=ui_icon(SvgHistory),
   )
 }

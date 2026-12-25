@@ -29,7 +29,6 @@ priv struct Pane {
   loading : ListingState
   refresh_pending : Bool
   entries : Array[Entry]
-  visible_entries : Array[Entry]
   selected : Set[String]
 }
 
@@ -52,7 +51,6 @@ fn Pane::initialize(path : Path, id~ : Int32 = 0) -> Pane {
     loading: Unloaded,
     refresh_pending: false,
     entries: [],
-    visible_entries: [],
     selected: Set([]),
   }
 }
@@ -72,19 +70,31 @@ fn Pane::with_entries(
   pane : Pane,
   entries : Array[Entry],
   sort : SortMode,
-  filter? : String,
 ) -> Pane {
   let entries = entries.copy()
   entries.sort_by((left, right) => sort.compare_entries(left, right))
-  let updated = { ..pane, entries, }.with_filter(filter?)
+  let cursor = if entries.any(entry => Some(entry.name) == pane.cursor) {
+    pane.cursor
+  } else {
+    entries.get(0).map(entry => entry.name)
+  }
+  let selected = if pane.selected.is_empty() {
+    pane.selected
+  } else {
+    Set::from_iter(
+      entries
+      .iter()
+      .map(entry => entry.name)
+      .filter(name => pane.selected.contains(name)),
+    )
+  }
+  let updated = { ..pane, entries, cursor, selected, }
   guard updated.cursor != pane.cursor else { return updated }
   guard pane.cursor_index() is Some(index) else { return updated }
-  let names = Set::from_iter(
-    updated.visible_entries.iter().map(entry => entry.name),
-  )
-  guard pane.visible_entries[index + 1:]
+  let names = Set::from_iter(entries.iter().map(entry => entry.name))
+  guard pane.entries[index + 1:]
     .iter()
-    .concat(pane.visible_entries[:index].rev_iter())
+    .concat(pane.entries[:index].rev_iter())
     .find_first(entry => names.contains(entry.name))
     is Some(entry) else {
     return updated

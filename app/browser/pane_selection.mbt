@@ -1,11 +1,11 @@
 ///|
 fn Pane::cursor_index(pane : Pane) -> Int32? {
-  pane.visible_entries.search_by(entry => Some(entry.name) == pane.cursor)
+  pane.entries.search_by(entry => Some(entry.name) == pane.cursor)
 }
 
 ///|
 fn Pane::cursor_entry(pane : Pane) -> Entry? {
-  pane.cursor_index().map(index => pane.visible_entries[index])
+  pane.cursor_index().map(index => pane.entries[index])
 }
 
 ///|
@@ -13,12 +13,12 @@ fn Pane::selected_items(pane : Pane) -> Array[Entry] {
   guard !pane.selected.is_empty() else {
     return pane.cursor_entry().map_or([], entry => [entry])
   }
-  pane.visible_entries.filter(entry => pane.selected.contains(entry.name))
+  pane.entries.filter(entry => pane.selected.contains(entry.name))
 }
 
 ///|
 fn Pane::move_cursor(pane : Pane, delta : Int32) -> Pane {
-  let entries = pane.visible_entries
+  let entries = pane.entries
   guard !entries.is_empty() else { return { ..pane, cursor: None, } }
   let index = (pane.cursor_index().unwrap_or(0) + delta).clamp(
     min=0,
@@ -30,8 +30,8 @@ fn Pane::move_cursor(pane : Pane, delta : Int32) -> Pane {
 ///|
 fn Pane::toggle_cursor_selection(pane : Pane) -> Pane {
   guard pane.cursor_index() is Some(index) else { return pane }
-  let entry = pane.visible_entries[index]
-  let next = pane.visible_entries.get(index + 1).unwrap_or(entry)
+  let entry = pane.entries[index]
+  let next = pane.entries.get(index + 1).unwrap_or(entry)
   { ..pane.toggle_entry_selection(entry.name), cursor: Some(next.name), }
 }
 

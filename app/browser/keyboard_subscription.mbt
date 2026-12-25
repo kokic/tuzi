@@ -40,10 +40,9 @@ fn Model::keyboard_command(
     .to_element()
     .map_or(false, element => {
       element.closest(
-        "select, textarea, summary, [contenteditable]:not([contenteditable=false]), [role=menu], [role=combobox], [role=listbox]",
+        "input, select, textarea, summary, [contenteditable]:not([contenteditable=false]), [role=menu], [role=combobox], [role=listbox]",
       )
       is Some(_) ||
-      (!model.editing && element.closest("input") is Some(_)) ||
       (
         key != "Escape" &&
         element.closest("button, a[href], [role=button]") is Some(_)
@@ -57,10 +56,7 @@ fn Model::keyboard_command(
     !event.meta_key() &&
     !event.alt_key() {
     match key {
-      "Tab" => event.prevent_default()
-      " " if !model.editing => event.prevent_default()
-      "/" if !model.editing && !event.repeat() => event.prevent_default()
-      "Escape" if model.editing => event.prevent_default()
+      "Tab" | " " | "f" | "/" => event.prevent_default()
       _ => ()
     }
   }

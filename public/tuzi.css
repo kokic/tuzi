@@ -38,7 +38,6 @@ body {
   --rui-item-group-gap: 8px;
   --tuzi-row-height: 35px;
   --tuzi-divider-color: color-mix(in oklab, var(--rui-foreground) 16%, var(--rui-background));
-  --tuzi-divider-strong: color-mix(in oklab, var(--rui-foreground) 28%, var(--rui-background));
   --tuzi-scrollbar-thumb: color-mix(in oklab, var(--rui-foreground) 22%, var(--rui-background));
   --tuzi-scrollbar-thumb-hover: color-mix(in oklab, var(--rui-foreground) 38%, var(--rui-background));
   --tuzi-scrollbar-track: var(--rui-background);
@@ -117,6 +116,127 @@ body {
 
 #tuzi pre>code {
   font-family: inherit;
+}
+
+#tuzi .file-filter {
+  container-type: inline-size;
+  --tuzi-content-size: var(--tuzi-ui-size);
+  --filter-inset: 1rem;
+}
+
+#tuzi .file-filter [data-slot="tabs-list"] {
+  font-size: var(--tuzi-secondary-size);
+}
+
+#tuzi .filter-count {
+  color: var(--rui-muted-foreground);
+  font-size: var(--tuzi-caption-size);
+  font-variant-numeric: tabular-nums;
+}
+
+#tuzi .search-input {
+  display: flex;
+  align-items: center;
+  gap: 0.65rem;
+  font-size: var(--tuzi-ui-size);
+  padding-inline: 0.75rem;
+  min-height: 2.55rem;
+  border-bottom: 1px solid var(--tuzi-divider-color);
+  color: var(--rui-muted-foreground);
+}
+
+#tuzi .file-filter .search-input {
+  padding-inline: var(--filter-inset) 2.75rem;
+}
+
+#tuzi .file-filter [data-slot="tabs-content"] .search-input {
+  padding-inline-end: var(--filter-inset);
+  border-top: 1px solid var(--tuzi-divider-color);
+}
+
+#tuzi .search-input:focus-within {
+  color: var(--rui-foreground);
+  border-bottom-color: var(--tuzi-entry-secondary-foreground);
+}
+
+#tuzi .search-input input:focus-visible {
+  outline: none;
+}
+
+#tuzi #tuzi-filter-results {
+  max-height: min(22rem, 55dvh, max(4rem, 88dvh - 8.5rem));
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 0.3rem 0.45rem;
+  scroll-padding-block: 0.3rem;
+}
+
+#tuzi .filter-heading,
+#tuzi .filter-footer,
+#tuzi .filter-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  font-size: var(--tuzi-caption-size);
+  color: var(--rui-muted-foreground);
+  line-height: 1.4;
+}
+
+#tuzi .filter-heading {
+  padding-inline: calc(var(--filter-inset) - 0.45rem);
+  height: var(--tuzi-row-height);
+}
+
+#tuzi .filter-heading::after {
+  content: "";
+  flex: 1;
+  border-bottom: 1px solid var(--tuzi-divider-color);
+}
+
+#tuzi .filter-option {
+  display: flex;
+  align-items: center;
+  min-height: var(--tuzi-row-height);
+  padding-inline: calc(var(--filter-inset) - 0.45rem);
+  cursor: pointer;
+  user-select: none;
+}
+
+#tuzi .filter-option[aria-selected="true"] {
+  background: var(--tuzi-cursor-row-bg);
+  box-shadow: inset 2px 0 var(--rui-foreground);
+  --tuzi-entry-name-weight: var(--tuzi-weight-emphasis);
+}
+
+#tuzi .filter-option strong {
+  font-weight: var(--tuzi-weight-cursor);
+}
+
+#tuzi .filter-empty {
+  justify-content: center;
+  min-height: 4rem;
+}
+
+#tuzi .filter-footer {
+  border-top: 1px solid var(--tuzi-divider-color);
+  padding: 0 var(--filter-inset);
+  min-height: 2rem;
+  white-space: nowrap;
+}
+
+#tuzi .filter-path {
+  flex: 1;
+  min-width: 0;
+  direction: rtl;
+  text-align: left;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@container (max-width: 23rem) {
+  #tuzi .filter-count {
+    display: none;
+  }
 }
 
 #tuzi-command-dialog::backdrop {
@@ -299,52 +419,16 @@ body {
 #tuzi .phead-controls {
   --tuzi-sort-padding: 0.5rem;
   --tuzi-sort-gap: 0.25rem;
-  justify-content: flex-end;
+  justify-content: space-between;
   gap: 4px;
   padding: 4px 6px;
   border-bottom: 1px solid var(--tuzi-divider-color);
 }
 
-#tuzi .tuzi-filter-group {
-  width: 200px;
-  max-width: 45%;
-  min-width: 80px;
-  flex: 0 1 200px;
-  margin-left: 8px;
-  margin-right: auto;
-  font-family: var(--tuzi-font-ui);
-  --rui-control-shadow: none;
-  --rui-control-border: transparent;
-}
-
-#tuzi .tuzi-filter-group:hover {
-  border-bottom-color: var(--tuzi-divider-strong) !important;
-}
-
-#tuzi .tuzi-filter-group:has([data-slot="input-group-control"]:focus-visible),
-#tuzi .tuzi-filter-group:focus-within {
-  --rui-control-shadow: none;
-  --rui-control-border: transparent;
-  border-bottom-color: var(--rui-foreground) !important;
-  box-shadow: inset 0 -1px 0 var(--rui-foreground) !important;
-}
-
-#tuzi .tuzi-filter-group [data-slot="input-group-addon"] {
-  padding-block: 0;
-  padding-inline-start: 4px;
-  color: var(--tuzi-entry-secondary-foreground);
-}
-
-#tuzi .tuzi-filter-group [data-slot="input-group-addon"] svg {
-  width: 12px;
-  height: 12px;
-}
-
-#tuzi .tuzi-filter-input {
-  font-family: var(--tuzi-font-ui);
-  font-size: var(--tuzi-ui-size);
-  line-height: 22px;
-  padding-inline-end: 4px;
+#tuzi .tuzi-pane-actions {
+  display: flex;
+  align-items: center;
+  gap: inherit;
 }
 
 #tuzi .tuzi-breadcrumb-wrap {
@@ -473,44 +557,42 @@ body {
   grid-column: 1;
   display: flex;
   align-items: baseline;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
   white-space: nowrap;
   font-size: var(--tuzi-content-size);
   font-weight: var(--tuzi-entry-name-weight, var(--tuzi-weight-ui));
 }
 
-#tuzi .entry-name-text {
-  min-width: 0;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  text-decoration-line: var(--tuzi-entry-name-decoration, none);
-}
-
-#tuzi .entry-link-name {
+#tuzi .entry-title > * {
   flex: none;
-  max-width: 50cqw;
-  overflow: hidden;
-  text-overflow: ellipsis;
+}
+
+#tuzi .entry-name-text {
   text-decoration-line: var(--tuzi-entry-name-decoration, none);
 }
 
-#tuzi .entry-link-target {
-  min-width: 3ch;
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* Without horizontal overflow the scroll timeline is inactive, leaving short names unmasked. */
+@supports (animation-timeline: scroll(self x)) {
+  #tuzi .entry-title {
+    animation: entry-scroll-edges linear both;
+    animation-timeline: scroll(self x);
+  }
+
+  @keyframes entry-scroll-edges {
+    0% { mask-image: linear-gradient(to left, transparent, black 1em); }
+    1%, 99% { mask-image: linear-gradient(to right, transparent, black 1em, black calc(100% - 1em), transparent); }
+    100% { mask-image: linear-gradient(to right, transparent, black 1em); }
+  }
 }
 
 #tuzi .entry-link-arrow {
   display: inline-flex;
-  flex: none;
   align-self: center;
   width: 1em;
   height: 1em;
   margin: 0 0.5em;
-}
-
-#tuzi .entry-name-suffix {
-  flex: none;
 }
 
 #tuzi .entry-name-note {
@@ -604,8 +686,7 @@ body {
   }
 
   #tuzi .plist {
-    grid-template-columns: max-content minmax(0, 1fr);
-    column-gap: 4px;
+    grid-template-columns: minmax(0, 1fr);
     padding-block: 2px;
     --tuzi-content-size: clamp(0.75rem, 5cqi, 1rem);
     --tuzi-secondary-size: clamp(0.6rem, 4cqi, 0.75rem);
@@ -617,11 +698,11 @@ body {
   }
 
   #tuzi .entry-index {
-    min-width: 1ch;
-    margin: 0;
+    display: none;
   }
 
   #tuzi .entry-open-area {
+    grid-column: 1 / -1;
     grid-template-columns: minmax(0, 1fr) fit-content(40%);
     column-gap: 4px;
   }
@@ -661,22 +742,8 @@ body {
 
   #tuzi .phead-controls {
     flex-wrap: wrap;
-    justify-content: space-between;
     --tuzi-sort-padding: 2px;
     --tuzi-sort-gap: 2px;
-  }
-
-  #tuzi .tuzi-filter-group {
-    margin: 0;
-    flex: 1 1 80px;
-    max-width: none;
-  }
-}
-
-@container file-pane (max-width: 14rem) {
-  #tuzi .tuzi-filter-group {
-    order: 1;
-    flex-basis: 100%;
   }
 }
 

@@ -17,8 +17,6 @@ priv struct Model {
   panes : (PaneStack, PaneStack)
   active : PaneSide
   bookmarks : Array[Path]
-  filters : (String, String)
-  editing : Bool
   dialog : Dialog
   dialog_id : Int32
   jobs : TaskState
@@ -49,8 +47,8 @@ priv enum Msg {
   Submit(Submission)
   TaskEvent(TaskMsg)
   ActivityOpen
-  FilterFocus(PaneSide, Bool)
-  FilterChanged(PaneSide, String)
+  FilterOpen
+  LocateEntry(PaneSide, String)
   DialogCancel
   Toast(String, String?, @rui.ToastVariant)
 }
@@ -68,8 +66,6 @@ fn Model::initialize() -> Model {
     bookmarks: load_bookmarks() catch {
       _ => []
     },
-    filters: ("", ""),
-    editing: false,
     dialog: Nil,
     dialog_id: 0,
     jobs: TaskState::initialize(),

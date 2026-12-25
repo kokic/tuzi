@@ -26,11 +26,7 @@ fn Model::receive_listing(
       match result {
         Ok(entries) =>
           {
-            ..pane.with_entries(
-              entries,
-              model.sort_order(idx),
-              filter?=model.entry_filter(idx),
-            ),
+            ..pane.with_entries(entries, model.sort_order(idx)),
             loading: Ready,
           }
         Err(error) => { ..pane, loading: LoadFailed(error.message()), }
@@ -61,11 +57,7 @@ fn Model::receive_directory_counts(
         }
         { ..entry, child_count: count, }
       }
-      {
-        ..pane,
-        entries: pane.entries.map(update_entry),
-        visible_entries: pane.visible_entries.map(update_entry),
-      }
+      { ..pane, entries: pane.entries.map(update_entry), }
     }
     model.map_stack(target.pane, stack => stack.map_views(receive))
   })

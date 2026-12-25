@@ -24,5 +24,5 @@ fn Model::toggle_selection_and_advance_cursor(model : Model) -> Model {
 
 ///|
 fn Model::switch_active_pane(model : Model) -> Model {
-  { ..model, active: model.active.other(), editing: false, }
+  { ..model, active: model.active.other(), }
 }

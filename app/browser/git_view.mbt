@@ -80,7 +80,8 @@ fn git_info_content(panel : GitPanel, send : Emit[GitMsg]) -> Array[Html] {
       [span("Detached HEAD")]
     } else {
       [
-        span("Current branch: "),
+        ui_icon(SvgGitBranch),
+        span(" "),
         span(style=git_ref_style, title=info.current, info.current),
       ]
     }

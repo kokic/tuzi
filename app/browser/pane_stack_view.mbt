@@ -9,7 +9,6 @@ fn pane_stack_view(
 ) -> Val[Html] {
   let stack = model.map(model => model.stack_at(idx))
   let visible_id = stack.map(stack => stack.current.id)
-  let filter = model.map(model => model.entry_filter(idx))
   let sort = stack.map(stack => stack.sort)
   let history = stack.map(stack => {
     (stack.current.id, stack.current.path, stack.history)
@@ -88,8 +87,7 @@ fn pane_stack_view(
           },
           by=sort => sort.value(),
         )
-        let content = pane.view8(
-          filter,
+        let content = pane.view7(
           active,
           rows,
           breadcrumbs,
@@ -98,7 +96,6 @@ fn pane_stack_view(
           bookmark_menu,
           (
             pane,
-            filter,
             active,
             rows,
             breadcrumbs,
@@ -107,8 +104,7 @@ fn pane_stack_view(
             bookmark_menu,
           ) => {
             pane.pane_view(
-              idx, emit, active, filter, rows, breadcrumbs, sort_select, history_menu,
-              bookmark_menu,
+              idx, emit, active, rows, breadcrumbs, sort_select, history_menu, bookmark_menu,
             )
           },
         )

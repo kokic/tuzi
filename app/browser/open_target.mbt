@@ -8,7 +8,7 @@ priv struct OpenTarget {
 ///|
 fn Model::cursor_open_target(model : Model) -> OpenTarget? {
   let pane = model.pane_at(model.active)
-  pane.visible_entries
+  pane.entries
   .get(pane.cursor_index().unwrap_or(0))
   .map(entry => {
     pane: model.active,

@@ -1,94 +1,51 @@
 ///|
-fn Entry::name_view(entry : Entry, color : String) -> Html {
-  match entry.kind {
+fn Entry::name_view(
+  entry : Entry,
+  color : String,
+  highlight? : (Int32, Int32),
+) -> Html {
+  let name = entry.name
+  let label = match highlight {
+    None => @html.text(name)
+    Some((start, end)) =>
+      fragment([
+        @html.text(name[:start].to_owned()),
+        @html.strong(name[start:end].to_owned()),
+        @html.text(name[end:].to_owned()),
+      ])
+  }
+  let text = span(class="entry-name-text", label)
+  let suffix = span("/")
+  let children = match entry.kind {
     Err(_) =>
-      entry.name_container(color, [
-        truncated_name_view(entry.name),
+      [
+        text,
         @rui.badge(
           variant=Secondary,
           style=["margin-left: 0.5em", "flex: none"],
           "Type unavailable",
         ),
-      ])
+      ]
     Ok(SymbolicLink(target, target_kind)) =>
-      entry.symbolic_link_name_view(
-        color,
-        target.to_string(),
-        directory=target_kind.is_dir(),
-      )
-    Ok(UnresolvedLink(_)) => entry.unresolved_link_name_view(color)
-    Ok(Directory) => entry.directory_name_view(color)
-    _ => entry.file_name_view(color)
+      [
+        text,
+        ..if target_kind.is_dir() {
+          [suffix]
+        } else {
+          []
+        },
+        link_arrow_view(),
+        span(target.to_string()),
+      ]
+    Ok(UnresolvedLink(_)) =>
+      [text, span(class="entry-name-note", "Target unavailable")]
+    Ok(Directory) => [text, suffix]
+    _ => [text]
   }
-}
-
-///|
-fn Entry::file_name_view(entry : Entry, color : String) -> Html {
-  entry.name_container(color, [truncated_name_view(entry.name)])
-}
-
-///|
-fn Entry::directory_name_view(entry : Entry, color : String) -> Html {
-  entry.name_container(color, [
-    truncated_name_view(entry.name),
-    span(class="entry-name-suffix", "/"),
-  ])
-}
-
-///|
-fn Entry::symbolic_link_name_view(
-  entry : Entry,
-  color : String,
-  target : String,
-  directory~ : Bool,
-) -> Html {
-  entry.name_container(
-    color,
-    [
-      link_name_view(entry.name),
-      ..if directory {
-        [span(class="entry-name-suffix", "/")]
-      },
-      link_arrow_view(),
-      span(class="entry-link-target", target),
-    ],
-  )
-}
-
-///|
-fn Entry::unresolved_link_name_view(entry : Entry, color : String) -> Html {
-  entry.name_container(color, [
-    link_name_view(entry.name),
-    span(class="entry-name-note", "Target unavailable"),
-  ])
-}
-
-///|
-fn Entry::name_container(
-  entry : Entry,
-  color : String,
-  children : Array[Html],
-) -> Html {
-  span(
-    class="entry-title",
-    style=entry_title_style(entry, color),
-    [
-      ..children,
-      ..if entry.kind is Ok(_) && entry.marker is Err(_) {
-        [span(class="entry-name-note", "Marker unavailable")]
-      },
-    ],
-  )
-}
-
-///|
-fn truncated_name_view(name : String) -> Html {
-  span(class="entry-name-text", name)
-}
-
-///|
-fn link_name_view(name : String) -> Html {
-  span(class="entry-link-name", name)
+  if entry.kind is Ok(_) && entry.marker is Err(_) {
+    children.push(span(class="entry-name-note", "Marker unavailable"))
+  }
+  span(class="entry-title", style=entry_title_style(entry, color), children)
 }
 
 ///|

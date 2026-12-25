@@ -12,6 +12,7 @@ fn dialog_view(model : Val[Model], emit : Emit[Msg]) -> Val[Html] {
       let body = match dialog {
         Nil => return Val::constant(@html.nothing)
         Help => Val::constant(help_dialog(send))
+        Filter => filter_dialog(model, send)
         Activity => activity_dialog(jobs, send)
         Bookmarks(side) =>
           bookmarks_dialog(model.map(m => m.bookmarks), side, send)

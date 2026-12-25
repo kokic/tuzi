@@ -28,7 +28,7 @@ fn help_lines() -> Array[Html] {
     ("n", "new file / folder"),
     ("s", "sort"),
     ("y", "copy path"),
-    ("f", "filter active pane"),
+    ("f", "open filter dialog"),
     ("g", "go to directory"),
     ("/", "open [command]"),
     ("?", "open [help]"),

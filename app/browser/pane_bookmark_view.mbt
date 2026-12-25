@@ -13,7 +13,7 @@ fn pane_bookmark_menu_view(
     idx,
     emit,
     label="Bookmarks",
-    icon=bookmarks_icon(),
+    icon=ui_icon(SvgBookmark),
     empty_label="No bookmarks yet",
   )
 }

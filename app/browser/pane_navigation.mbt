@@ -14,7 +14,7 @@ fn Model::open_entry_at_row(
   emit : Emit[Msg],
 ) -> (Model, Cmd) {
   let pane = model.pane_at(idx)
-  guard pane.visible_entries.get(row) is Some(entry) else {
+  guard pane.entries.get(row) is Some(entry) else {
     return (model, @rabbita.none)
   }
   let path = pane.path.join(Path("./\{entry.name}"))
@@ -94,7 +94,7 @@ fn Model::update_panes(
           ..model,
           panes: set_pane(model.panes, idx, {
             ..pane,
-            cursor: pane.visible_entries.get(row).map(entry => entry.name),
+            cursor: pane.entries.get(row).map(entry => entry.name),
           }),
         },
         @rabbita.none,
